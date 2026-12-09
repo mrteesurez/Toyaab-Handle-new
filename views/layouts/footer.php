@@ -24,6 +24,7 @@ $handleBase   = rtrim((string) th_config('app.handle_url', 'https://handle.toyaa
                 <ul class="footer-links">
                     <li><a href="/">Home</a></li>
                     <li><a href="<?= e($footerAnchor('#features')) ?>">Features</a></li>
+                    <li><a href="/pricing">Pricing</a></li>
                     <li><a href="<?= e($footerAnchor('#how-it-works')) ?>">How It Works</a></li>
                     <li><a href="<?= e($footerAnchor('#faq')) ?>">FAQ</a></li>
                     <li><a href="/search">Find a Handle</a></li>
@@ -66,6 +67,9 @@ $handleBase   = rtrim((string) th_config('app.handle_url', 'https://handle.toyaa
 <script src="<?= e(th_asset('/assets/js/main.js')) ?>" defer></script>
 <?php if (!empty($home_scripts)): ?>
 <script src="<?= e(th_asset('/assets/js/home.js')) ?>" defer></script>
+<?php endif; ?>
+<?php if (!empty($pricing_scripts)): ?>
+<script src="<?= e(th_asset('/assets/js/pricing.js')) ?>" defer></script>
 <?php endif; ?>
 </body>
 </html>

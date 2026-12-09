@@ -49,7 +49,8 @@ A handle such as `@toheeb` represents a person:
 | Admin dashboard and moderation | Phase 11.1 - done (admin RBAC, moderation, reporting, audit log) |
 | Professional SaaS homepage redesign | Phase 12 - done (SaaS landing page, mobile navigation, FAQ, legal/support pages) |
 | Official brand colour system redesign | Phase 12.2 - done (Deep Royal Blue, Electric Blue, Soft Indigo & Clean White palette) |
-| Monetization & production launch | Phase 13 / Production - planned |
+| Pricing, subscription plans & monetization | Phase 13 - done (Personal, Pro & Business USD plans, entitlement guards, `/pricing`, `/dashboard/subscription`, gateway abstraction, `/admin/subscriptions`) |
+| Production launch & live gateway activation | Production - planned |
 
 ## Technology stack
 
@@ -68,8 +69,8 @@ A handle such as `@toheeb` represents a person:
 │   ├── index.php           # front controller: boots app, registers routes
 │   ├── .htaccess           # pretty-URL rewrite into index.php
 │   └── assets/
-│       ├── css/main.css, home.css, discovery.css, admin.css
-│       ├── js/main.js, home.js
+│       ├── css/main.css, home.css, pricing.css, discovery.css, admin.css
+│       ├── js/main.js, home.js, pricing.js
 │       └── images/
 ├── config/
 │   └── config.php          # config loader (reads .env / server environment)
@@ -82,14 +83,17 @@ A handle such as `@toheeb` represents a person:
 │   ├── database.php        # PDO connection layer + query helpers
 │   ├── router.php          # tiny regex router + dispatch + 404
 │   └── view.php            # view renderer with shared layout
-├── controllers/            # request handlers (Home, Auth, Profile)
-├── models/                 # data access per entity (from Phase 2)
-├── services/               # business logic / reusable services
+├── controllers/            # request handlers (Home, Auth, Profile, Subscription, Admin, ...)
+├── models/                 # data access per entity (User, Profile, Subscription, Admin, ...)
+├── services/               # business logic / reusable services (Handle, Subscription, PaymentGateway, ...)
 ├── api/                    # REST endpoints (from Phase 8)
 ├── views/                  # templates
 │   ├── layouts/header.php, footer.php
 │   ├── home.php
+│   ├── pricing.php
 │   ├── auth/login.php, register.php
+│   ├── dashboard/index.php, subscription.php, ...
+│   ├── admin/index.php, subscriptions.php, subscription.php, ...
 │   ├── legal/privacy.php, terms.php, contact.php
 │   ├── profile/public.php
 │   └── errors/404.php, 410.php
@@ -126,6 +130,7 @@ php -S localhost:8000 -t public
 Open <http://localhost:8000>. Useful routes:
 
 - `/` SaaS public homepage (live handle check, feature overview, interactive theme preview, FAQ accordion)
+- `/pricing` public subscription plans & feature matrix (`Personal`, `Pro`, `Business` in USD, Monthly/Annual toggle, billing FAQ)
 - `/privacy`, `/terms`, `/contact` public legal and support information pages
 - `/search?q=@toheeb` public-only handle discovery (works without JavaScript)
 - `/api/handles/search?q=toheeb` JSON discovery endpoint
@@ -135,10 +140,13 @@ Open <http://localhost:8000>. Useful routes:
 - `/dashboard` authenticated area (redirects to `/login` when signed out)
 - `/claim` claim your unique handle (authenticated)
 - `/dashboard/profile`, `/dashboard/handle`, `/dashboard/account` dashboard sections
+- `/dashboard/subscription` subscription status, usage allowances, plan options, payment history, and billing activity
+- `/dashboard/subscription/checkout`, `/dashboard/subscription/callback`, `/dashboard/subscription/cancel` checkout & cancellation lifecycle routes
+- `/api/webhooks/payment/{gateway}` signature-verified webhook receivers (`paystack`, `flutterwave`, `stripe`)
 - `/api/handle/check?username=toheeb` JSON availability check
 - `/@yourname` public profile page (canonical URL, Open Graph, Twitter/X, JSON-LD, 404/410)
 - `/report` public reporting form for impersonation, spam, abuse, inappropriate content, or malicious links
-- `/admin` role-protected administration & moderation area (`/admin/users`, `/admin/handles`, `/admin/profiles`, `/admin/reports`, `/admin/logs`)
+- `/admin` role-protected administration & moderation area (`/admin/users`, `/admin/handles`, `/admin/profiles`, `/admin/reports`, `/admin/subscriptions`, `/admin/subscriptions/view`, `/admin/logs`)
 - `/robots.txt`, `/sitemap.xml`, `/sitemap-static.xml`, `/sitemap-profiles-1.xml` crawler & XML sitemap endpoints
 - `/dashboard/links` add, edit, reorder, hide and delete profile links
 - `/health` JSON health check (database reachability; debug fields gated)
@@ -157,11 +165,11 @@ Phase 2 requires MySQL. The fastest path on cPanel:
 
 Working locally you can instead run `database/schema.sql` followed by the files
 in `database/migrations/` only if upgrading an older installation. A fresh
-`schema.sql` or `toyaab_handle.sql` import already includes migrations 001–008:
+`schema.sql` or `toyaab_handle.sql` import already includes migrations 001–009:
 do not run them again on a fresh import. Existing installations apply only
 the migrations missing from their current version, in numeric order.
-**Phase 8.2 adds migration 006; Phase 9.1 adds migration 007; Phase 11.1 adds migration 008.**
-Fresh schema imports now include 001–008; existing Phase 9/10 sites apply only `008_admin_moderation.sql`.
+**Phase 8.2 adds migration 006; Phase 9.1 adds migration 007; Phase 11.1 adds migration 008; Phase 13 adds migration 009.**
+Fresh schema imports now include 001–009; existing Phase 11/12 sites apply only `009_monetization_subscriptions.sql`.
 Never reimport the fresh schema over
 an existing production database: it contains destructive DROP statements.
 
@@ -173,6 +181,12 @@ an existing production database: it contains destructive DROP statements.
 | `profiles` | display name, bio, avatar, location, professional info, moderation status (`approved`/`flagged`/`hidden`/`removed`) and notes (1:1 with user) |
 | `profile_links` | ordered custom/social links per profile |
 | `user_badges` | verification and other badges |
+| `plans` | subscription tier catalog (`personal`, `pro`, `business`) and USD monthly/annual pricing |
+| `plan_features` | central feature entitlement registry (`available_today` vs `planned` capability flags) |
+| `plan_feature_limits` | per-plan boolean access (`is_enabled`) and numeric caps (`limit_value`, e.g., links, storage MB, profiles) |
+| `subscriptions` | user plan assignments, billing cycle, status (`active`, `trialing`, `past_due`, `cancelled`, `expired`, `suspended`), period bounds, cancellation flags |
+| `payments` | gateway payment transaction records with unique gateway reference enforcement and USD/cents amount validation |
+| `subscription_events` | auditable subscription lifecycle and idempotent gateway webhook history |
 | `reserved_handles` | admin-managed reserved and protected handles enforced alongside `config/reserved_handles.php` |
 | `reports` | abuse, impersonation, spam, inappropriate profile, and malicious link reports with moderation workflow |
 | `admin_audit_logs` | immutable redacted audit trail of administrative actions |
@@ -195,6 +209,10 @@ Configuration is read from the environment, never hardcoded. Copy
 | `APP_URL` | Base URL of this installation |
 | `APP_BASE_HANDLE_URL` | Public handle base, e.g. `https://handle.toyaab.com` |
 | `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASS` / `DB_CHARSET` | MySQL connection |
+| `BILLING_CURRENCY` / `BILLING_GATEWAY` | Billing currency (`USD`) and active gateway (`none`, `paystack`, `flutterwave`, `stripe`) |
+| `PAYSTACK_PUBLIC_KEY` / `PAYSTACK_SECRET_KEY` | Optional Paystack credentials (empty by default; gateway stays disabled until configured) |
+| `FLUTTERWAVE_PUBLIC_KEY` / `FLUTTERWAVE_SECRET_KEY` / `FLUTTERWAVE_WEBHOOK_HASH` | Optional Flutterwave credentials (empty by default) |
+| `STRIPE_PUBLIC_KEY` / `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | Optional Stripe credentials (empty by default) |
 
 No credentials, tokens or keys belong in this repository.
 
@@ -305,6 +323,23 @@ update `README.md` and `Project_Notebook.md` -> small, clear commit -> push ->
 verify the push.
 
 ## Current project status
+
+**Phase 13 complete — pricing, subscription plans, and monetization foundation**:
+introduced the three official USD subscription tiers (**Personal** Free `$0`,
+**Pro** `$2.99/month` or `$29.99/year`, and **Business** `$7.99/month` or
+`$79.99/year`), database schema & backfill (`database/migrations/009_monetization_subscriptions.sql`
+with `plans`, `plan_features`, `plan_feature_limits`, `subscriptions`,
+`payments`, `subscription_events`), central entitlement service
+(`services/SubscriptionService.php`, `models/Subscription.php`) enforcing server-side
+custom link caps and storage limits in `DashboardController`, public `/pricing`
+page with interactive Monthly/Annual toggle and honest **Available today** vs.
+**Planned** feature matrix, `/dashboard/subscription` account billing view,
+provider-agnostic payment gateway abstraction (`services/PaymentGatewayService.php`
+supporting `paystack`, `flutterwave`, `stripe`, or `none` disabled cleanly until
+`.env` keys exist, with strict USD amount/currency checks and verified webhook
+signatures), and role-protected `/admin/subscriptions` management & audit logging.
+Run `APP_ENV=test DB_NAME=toyaab_handle_test php tests/subscriptions.test.php`
+in a PHP 8.1+ + MySQL test database environment after applying migration `009`.
 
 **Phase 12.2 complete — official Toyaab Handle brand colour redesign**: replaced
 the earlier green visual palette across all application stylesheets and brand

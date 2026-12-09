@@ -28,19 +28,30 @@ function dashboard_context(): array
 
     $displayName = profile_display_name($user, $profile);
     $handle      = $user['username_display'] ?? $user['username'] ?? null;
+    $userId      = (int) $user['id'];
+    $subscription = th_user_subscription($userId);
+    $plan         = th_user_plan($userId);
+    $maxLinks     = th_user_feature_limit($userId, 'max_custom_links', 50);
+    $storageLimitMb = th_user_storage_limit_mb($userId);
+    $storageUsedBytes = th_user_storage_usage_bytes($userId);
 
     return [
-        'user'        => $user,
-        'profile'     => $profile,
-        'displayName' => $displayName,
-        'initials'    => profile_initials($displayName),
-        'handle'      => $handle,
-        'handleUrl'   => $handle ? th_handle_url((string) $handle) : null,
-        'completion'  => profile_completion($user, $profile, $linkCount),
-        'linkCount'   => $linkCount,
-        'avatarUrl'   => profile_avatar_url($profile),
-        'coverUrl'    => profile_cover_url($profile),
-        'links'       => $profileId > 0 ? profile_links_by_platform($profileId) : [],
+        'user'             => $user,
+        'profile'          => $profile,
+        'displayName'      => $displayName,
+        'initials'         => profile_initials($displayName),
+        'handle'           => $handle,
+        'handleUrl'        => $handle ? th_handle_url((string) $handle) : null,
+        'completion'       => profile_completion($user, $profile, $linkCount),
+        'linkCount'        => $linkCount,
+        'avatarUrl'        => profile_avatar_url($profile),
+        'coverUrl'         => profile_cover_url($profile),
+        'links'            => $profileId > 0 ? profile_links_by_platform($profileId) : [],
+        'subscription'     => $subscription,
+        'plan'             => $plan,
+        'maxCustomLinks'   => $maxLinks,
+        'storageLimitMb'   => $storageLimitMb,
+        'storageUsedBytes' => $storageUsedBytes,
     ];
 }
 
@@ -143,6 +154,13 @@ function dashboard_profile_image_upload(): void
         th_redirect('/dashboard/profile');
     }
 
+    $incomingBytes = isset($file['size']) && is_int($file['size']) ? $file['size'] : 0;
+    if (!th_user_within_storage_limit((int) $user['id'], $incomingBytes, $profile, $kind)) {
+        $limitMb = th_user_storage_limit_mb((int) $user['id']);
+        th_flash('error', 'This upload exceeds your ' . $limitMb . ' MB plan storage limit. Remove an existing image or upgrade your plan for more storage.');
+        th_redirect('/dashboard/profile');
+    }
+
     $error = profile_save_image($user, $profile, $file, $kind);
     if ($error !== null) {
         th_flash('error', $error);
@@ -188,7 +206,7 @@ function dashboard_links(): void
 /** POST /dashboard/links - add a link. */
 function dashboard_link_add(): void
 {
-    [, $profile] = dashboard_editable_profile();
+    [$user, $profile] = dashboard_editable_profile();
 
     [$errors, $data] = profile_validate_link($_POST);
 
@@ -199,8 +217,9 @@ function dashboard_link_add(): void
         th_redirect('/dashboard/links');
     }
 
-    if (profile_custom_link_count((int) $profile['id']) >= 50) {
-        th_flash('error', 'You have reached the maximum of 50 links.');
+    $maxLinks = max(1, th_user_feature_limit((int) $user['id'], 'max_custom_links', 50));
+    if (profile_custom_link_count((int) $profile['id']) >= $maxLinks) {
+        th_flash('error', 'You have reached your plan limit of ' . $maxLinks . ' custom links.');
         th_redirect('/dashboard/links');
     }
 

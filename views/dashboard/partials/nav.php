@@ -1,12 +1,13 @@
 <?php
 /** Dashboard section navigation. $active is set by the controller. */
 $dashNav = [
-    'overview' => ['/dashboard', 'Overview'],
-    'profile'  => ['/dashboard/profile', 'Edit profile'],
-    'links'    => ['/dashboard/links', 'Profile links'],
-    'customize'=> ['/dashboard/customize', 'Customize'],
-    'handle'   => ['/dashboard/handle', 'Handle settings'],
-    'account'  => ['/dashboard/account', 'Account settings'],
+    'overview'     => ['/dashboard', 'Overview'],
+    'profile'      => ['/dashboard/profile', 'Edit profile'],
+    'links'        => ['/dashboard/links', 'Profile links'],
+    'customize'    => ['/dashboard/customize', 'Customize'],
+    'handle'       => ['/dashboard/handle', 'Handle settings'],
+    'subscription' => ['/dashboard/subscription', 'Subscription'],
+    'account'      => ['/dashboard/account', 'Account settings'],
 ];
 $activeKey = $active ?? 'overview';
 ?>

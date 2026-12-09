@@ -38,6 +38,14 @@
                 <p class="admin-stat-value"><?= (int) $stats['open_reports'] ?></p>
                 <p class="admin-stat-sub"><?= (int) $stats['total_reports'] ?> total submitted</p>
             </article>
+            <article class="admin-stat">
+                <p class="admin-stat-label">Paid Subscriptions</p>
+                <p class="admin-stat-value"><?= (int) ($subscriptionStats['paid_active_count'] ?? 0) ?></p>
+                <p class="admin-stat-sub">
+                    <?= (int) ($subscriptionStats['personal_count'] ?? 0) ?> Personal &middot;
+                    <?= (int) ($subscriptionStats['failed_payments'] ?? 0) ?> failed payments
+                </p>
+            </article>
         </div>
 
         <div class="admin-grid-2">

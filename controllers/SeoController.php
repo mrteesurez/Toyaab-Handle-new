@@ -98,6 +98,7 @@ function seo_sitemap_static(): void
 
     $staticPages = [
         ['/', '1.0', 'weekly'],
+        ['/pricing', '0.9', 'weekly'],
         ['/privacy', '0.4', 'monthly'],
         ['/terms', '0.4', 'monthly'],
         ['/contact', '0.5', 'monthly'],

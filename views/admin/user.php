@@ -43,6 +43,16 @@
                         <span class="muted">(<?= e($ip) ?>)</span>
                     <?php endif; ?>
                 </dd>
+                <dt>Subscription</dt>
+                <dd>
+                    <?php if (!empty($userSubscription)): ?>
+                        <strong><?= e((string) $userSubscription['plan_name']) ?></strong>
+                        <span class="admin-badge"><?= e((string) $userSubscription['status']) ?></span>
+                        (<a href="/admin/subscriptions/view?id=<?= (int) $userSubscription['id'] ?>">inspect</a>)
+                    <?php else: ?>
+                        <span class="muted">Personal (Default)</span>
+                    <?php endif; ?>
+                </dd>
                 <dt>Created</dt>
                 <dd><?= e((string) $target['created_at']) ?></dd>
                 <?php if (!empty($target['suspended_at'])): ?>

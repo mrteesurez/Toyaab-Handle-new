@@ -1,12 +1,13 @@
 <?php
 /** Admin section navigation. $active and $openReportCount are set by controller. */
 $adminNav = [
-    'overview' => ['/admin', 'Overview'],
-    'users'    => ['/admin/users', 'Users'],
-    'handles'  => ['/admin/handles', 'Handles'],
-    'profiles' => ['/admin/profiles', 'Profiles'],
-    'reports'  => ['/admin/reports', 'Reports'],
-    'logs'     => ['/admin/logs', 'Audit Log'],
+    'overview'      => ['/admin', 'Overview'],
+    'users'         => ['/admin/users', 'Users'],
+    'handles'       => ['/admin/handles', 'Handles'],
+    'profiles'      => ['/admin/profiles', 'Profiles'],
+    'reports'       => ['/admin/reports', 'Reports'],
+    'subscriptions' => ['/admin/subscriptions', 'Subscriptions'],
+    'logs'          => ['/admin/logs', 'Audit Log'],
 ];
 $activeKey = $active ?? 'overview';
 $openCount = (int) ($openReportCount ?? 0);

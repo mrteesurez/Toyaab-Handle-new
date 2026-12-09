@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 require_once TH_ROOT . '/services/AuthService.php';
+require_once TH_ROOT . '/services/SubscriptionService.php';
 
 /** True when the account is active (or pending only if email verification is disabled). */
 function th_user_is_auth_eligible(array $user): bool
@@ -207,6 +208,9 @@ function th_csrf_redirect_target(?string $fallback = null): string
         '/admin/profiles/remove-media'    => '/admin/profiles',
         '/admin/profiles/link-action'     => '/admin/profiles',
         '/admin/reports/update'           => '/admin/reports',
+        '/admin/subscriptions/status'     => '/admin/subscriptions',
+        '/dashboard/subscription/checkout'=> '/dashboard/subscription',
+        '/dashboard/subscription/cancel'  => '/dashboard/subscription',
     ];
 
     return $map[$path] ?? $path;

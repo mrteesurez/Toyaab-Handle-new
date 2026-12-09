@@ -546,6 +546,11 @@ code {
     border-color: var(--color-danger-border);
     color: var(--color-danger-ink);
 }
+.alert-warn {
+    background: var(--color-warning-bg);
+    border-color: var(--color-warning-border);
+    color: var(--color-warning-ink);
+}
 
 .field-error { color: var(--color-danger); font-size: .85rem; margin: .15rem 0 0; }
 .hint { color: var(--color-muted); font-size: .85rem; margin: .15rem 0 0; }
@@ -1135,3 +1140,94 @@ code {
     .identity-link { transition: none; }
     .identity-link:hover { transform: none; }
 }
+
+/* ------------------------------------------- Phase 13: dashboard billing - */
+.sub-meta-compact { margin: .4rem 0 .2rem; }
+.sub-badge {
+    display: inline-block;
+    padding: .15rem .5rem;
+    border-radius: 6px;
+    font-size: .78rem;
+    font-weight: 600;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text);
+    vertical-align: middle;
+}
+.sub-badge.is-ok {
+    background: var(--color-success-bg);
+    border-color: var(--color-success-border);
+    color: var(--color-success-ink);
+}
+.sub-badge.is-warn {
+    background: var(--color-warning-bg);
+    border-color: var(--color-warning-border);
+    color: var(--color-warning-ink);
+}
+.sub-badge.is-danger {
+    background: var(--color-danger-bg);
+    border-color: var(--color-danger-border);
+    color: var(--color-danger-ink);
+}
+
+.sub-upgrade-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-top: .75rem;
+}
+@media (min-width: 40rem) {
+    .sub-upgrade-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.sub-upgrade-card {
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1rem;
+    background: var(--color-surface);
+    display: flex;
+    flex-direction: column;
+    gap: .45rem;
+}
+.sub-upgrade-card h3 { margin: 0; font-size: 1.08rem; }
+.sub-upgrade-price { margin: 0; font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--color-heading); }
+.sub-upgrade-summary { margin: 0; font-size: .88rem; }
+.sub-checkout-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: auto; padding-top: .5rem; }
+.sub-checkout-form { margin: 0; }
+.sub-checkout-form button:disabled { opacity: .55; cursor: not-allowed; }
+
+.sub-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+}
+.sub-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .88rem;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+}
+.sub-table th, .sub-table td {
+    padding: .65rem .8rem;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+}
+.sub-table th {
+    background: var(--color-surface);
+    color: var(--color-muted);
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    white-space: nowrap;
+}
+.sub-table tr:last-child td { border-bottom: 0; }
+
+.sub-events {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: .5rem;
+    font-size: .9rem;
+}
+

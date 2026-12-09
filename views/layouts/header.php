@@ -53,6 +53,9 @@ $hasHandle = $thUser !== null && !empty($thUser['username']);
 <?php if (!empty($admin_styles)): ?>
     <link rel="stylesheet" href="<?= e(th_asset('/assets/css/admin.css')) ?>">
 <?php endif; ?>
+<?php if (!empty($pricing_styles)): ?>
+    <link rel="stylesheet" href="<?= e(th_asset('/assets/css/pricing.css')) ?>">
+<?php endif; ?>
 </head>
 <body<?= $isHome ? ' class="page-home"' : '' ?>>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -67,7 +70,7 @@ $hasHandle = $thUser !== null && !empty($thUser['username']);
         <nav class="site-nav-links" aria-label="Primary navigation">
             <a href="/">Home</a>
             <a href="<?= e($navLink('#features')) ?>">Features</a>
-            <a href="<?= e($navLink('#how-it-works')) ?>">How It Works</a>
+            <a href="/pricing"<?= !empty($pricing_styles) ? ' class="is-active"' : '' ?>>Pricing</a>
             <a href="<?= e($navLink('#faq')) ?>">FAQ</a>
             <a href="/search">Directory</a>
         </nav>
@@ -112,6 +115,7 @@ $hasHandle = $thUser !== null && !empty($thUser['username']);
             <li><a class="mobile-nav-link" href="/" data-mobile-nav-close>Home</a></li>
             <li><a class="mobile-nav-link" href="<?= e($navLink('#features')) ?>" data-mobile-nav-close>Features</a></li>
             <li><a class="mobile-nav-link" href="<?= e($navLink('#how-it-works')) ?>" data-mobile-nav-close>How It Works</a></li>
+            <li><a class="mobile-nav-link" href="/pricing" data-mobile-nav-close>Pricing</a></li>
             <li><a class="mobile-nav-link" href="<?= e($navLink('#faq')) ?>" data-mobile-nav-close>FAQ</a></li>
             <li><a class="mobile-nav-link" href="/search" data-mobile-nav-close>Find a Handle</a></li>
         </ul>

@@ -23,10 +23,12 @@ if ($apiPath === '/api/v1' || str_starts_with($apiPath, '/api/v1/')) {
 $reqMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 $isSeoRoute = in_array($apiPath, ['/robots.txt', '/sitemap.xml', '/sitemap-static.xml'], true)
     || preg_match('#^/sitemap-profiles-[1-9][0-9]{0,4}\.xml$#', $apiPath) === 1;
-$isPublicReadRoute = in_array($apiPath, ['/', '/privacy', '/terms', '/contact'], true)
+$isPublicReadRoute = in_array($apiPath, ['/', '/pricing', '/privacy', '/terms', '/contact'], true)
     || preg_match('#^/@[A-Za-z0-9_]{3,30}$#', $apiPath) === 1;
+$isWebhookPost = $reqMethod === 'POST'
+    && preg_match('#^/api/webhooks/payment/(paystack|flutterwave|stripe)$#', $apiPath) === 1;
 $hasAuthCookie = !empty($_COOKIE['toyaab_handle_session']) || !empty($_COOKIE['th_remember']);
-if ($reqMethod === 'GET' && ($isSeoRoute || ($isPublicReadRoute && !$hasAuthCookie))) {
+if ($isWebhookPost || ($reqMethod === 'GET' && ($isSeoRoute || ($isPublicReadRoute && !$hasAuthCookie)))) {
     define('TH_STATELESS_REQUEST', true);
 }
 
@@ -35,6 +37,7 @@ require_once TH_ROOT . '/includes/auth.php';
 require_once TH_ROOT . '/controllers/HomeController.php';
 require_once TH_ROOT . '/controllers/AuthController.php';
 require_once TH_ROOT . '/controllers/DashboardController.php';
+require_once TH_ROOT . '/controllers/SubscriptionController.php';
 require_once TH_ROOT . '/controllers/ProfileController.php';
 require_once TH_ROOT . '/controllers/HandleController.php';
 require_once TH_ROOT . '/controllers/MediaController.php';
@@ -47,6 +50,7 @@ th_security_headers();
 
 // ---------------------------------------------------------------- routes ----
 th_get('/', 'home_index');
+th_get('/pricing', 'subscription_pricing_page');
 th_get('/privacy', 'home_privacy');
 th_get('/terms', 'home_terms');
 th_get('/contact', 'home_contact');
@@ -103,6 +107,13 @@ th_post('/dashboard/links/move', 'dashboard_link_move');
 th_get('/dashboard/customize', 'dashboard_customize');
 th_post('/dashboard/customize', 'dashboard_customize_update');
 
+// Subscription & Billing (Phase 13).
+th_get('/dashboard/subscription', 'subscription_dashboard');
+th_post('/dashboard/subscription/checkout', 'subscription_checkout_post');
+th_get('/dashboard/subscription/callback', 'subscription_callback_get');
+th_post('/dashboard/subscription/cancel', 'subscription_cancel_post');
+th_post('/api/webhooks/payment/(paystack|flutterwave|stripe)', 'subscription_webhook_post');
+
 // Public reporting (Phase 11.1).
 th_get('/report', 'report_form');
 th_get('/@([A-Za-z0-9_]{3,30})/report', 'report_form');
@@ -128,6 +139,9 @@ th_post('/admin/profiles/link-action', 'admin_profile_link_action_post');
 th_get('/admin/reports', 'admin_reports');
 th_get('/admin/reports/view', 'admin_report_view');
 th_post('/admin/reports/update', 'admin_report_update_post');
+th_get('/admin/subscriptions', 'admin_subscriptions');
+th_get('/admin/subscriptions/view', 'admin_subscription_view');
+th_post('/admin/subscriptions/status', 'admin_subscription_status_post');
 th_get('/admin/logs', 'admin_logs');
 
 // Uploaded images live outside the web root and are streamed from here.

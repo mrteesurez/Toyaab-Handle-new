@@ -48,24 +48,26 @@ function admin_dashboard(): void
 
     if (!th_db_configured()) {
         th_view('admin/index', admin_base_context($admin, 'overview') + [
-            'title'         => 'Admin dashboard - Toyaab Handle',
-            'description'   => 'Toyaab Handle administration and moderation area.',
-            'dbUnavailable' => true,
-            'stats'         => [],
-            'openReports'   => [],
-            'recentLogs'    => [],
+            'title'             => 'Admin dashboard - Toyaab Handle',
+            'description'       => 'Toyaab Handle administration and moderation area.',
+            'dbUnavailable'     => true,
+            'stats'             => [],
+            'subscriptionStats' => [],
+            'openReports'       => [],
+            'recentLogs'        => [],
         ]);
 
         return;
     }
 
     th_view('admin/index', admin_base_context($admin, 'overview') + [
-        'title'         => 'Admin dashboard - Toyaab Handle',
-        'description'   => 'Toyaab Handle administration and moderation area.',
-        'dbUnavailable' => false,
-        'stats'         => admin_overview_stats(),
-        'openReports'   => report_list('open', 'all', '', 5, 0),
-        'recentLogs'    => admin_audit_list('all', '', 8, 0),
+        'title'             => 'Admin dashboard - Toyaab Handle',
+        'description'       => 'Toyaab Handle administration and moderation area.',
+        'dbUnavailable'     => false,
+        'stats'             => admin_overview_stats(),
+        'subscriptionStats' => subscription_admin_overview_stats(),
+        'openReports'       => report_list('open', 'all', '', 5, 0),
+        'recentLogs'        => admin_audit_list('all', '', 8, 0),
     ]);
 }
 
@@ -113,19 +115,21 @@ function admin_user_view(): void
         return;
     }
 
-    $profile   = profile_find_by_user($userId);
-    $linkCount = $profile !== null && !empty($profile['id']) ? profile_link_count((int) $profile['id']) : 0;
-    $reports   = $profile !== null && !empty($profile['id']) ? report_for_profile((int) $profile['id'], 10) : [];
-    $logs      = admin_audit_list('user', (string) ($target['username'] ?: $target['email']), 10, 0);
+    $profile          = profile_find_by_user($userId);
+    $linkCount        = $profile !== null && !empty($profile['id']) ? profile_link_count((int) $profile['id']) : 0;
+    $reports          = $profile !== null && !empty($profile['id']) ? report_for_profile((int) $profile['id'], 10) : [];
+    $logs             = admin_audit_list('user', (string) ($target['username'] ?: $target['email']), 10, 0);
+    $userSubscription = subscription_find_by_user($userId);
 
     th_view('admin/user', admin_base_context($admin, 'users') + [
-        'title'       => 'Account #' . $userId . ' - Admin - Toyaab Handle',
-        'description' => 'Inspect and moderate user account details.',
-        'target'      => $target,
-        'profile'     => $profile,
-        'linkCount'   => $linkCount,
-        'reports'     => $reports,
-        'logs'        => $logs,
+        'title'            => 'Account #' . $userId . ' - Admin - Toyaab Handle',
+        'description'      => 'Inspect and moderate user account details.',
+        'target'           => $target,
+        'profile'          => $profile,
+        'linkCount'        => $linkCount,
+        'reports'          => $reports,
+        'logs'             => $logs,
+        'userSubscription' => $userSubscription,
     ]);
 }
 
@@ -476,4 +480,88 @@ function admin_logs(): void
         'page'        => $page,
         'totalPages'  => max(1, (int) ceil($total / 40)),
     ]);
+}
+
+// --------------------------------------------------------- subscriptions ---
+
+function admin_subscriptions(): void
+{
+    $admin     = th_require_admin();
+    $query     = th_clean(th_get_str('q'));
+    $planSlug  = th_clean(th_get_str('plan', 'all'));
+    $status    = th_clean(th_get_str('status', 'all'));
+    $payStatus = th_clean(th_get_str('pay_status', 'all'));
+    $page      = admin_page_number();
+    $offset    = ($page - 1) * TH_ADMIN_PAGE_SIZE;
+
+    $catalog       = subscription_plan_catalog();
+    $stats         = th_db_configured() ? subscription_admin_overview_stats() : [];
+    $total         = th_db_configured() ? subscription_admin_count($query, $planSlug, $status) : 0;
+    $subscriptions = th_db_configured() ? subscription_admin_search($query, $planSlug, $status, TH_ADMIN_PAGE_SIZE, $offset) : [];
+    $payments      = th_db_configured() ? subscription_admin_recent_payments($payStatus, 25) : [];
+
+    th_view('admin/subscriptions', admin_base_context($admin, 'subscriptions') + [
+        'title'          => 'Subscriptions & Billing - Admin - Toyaab Handle',
+        'description'    => 'Monitor plans, user subscriptions, and payment events.',
+        'query'          => $query,
+        'planSlug'       => $planSlug,
+        'status'         => $status,
+        'payStatus'      => $payStatus,
+        'catalog'        => $catalog,
+        'gatewaySummary' => payment_gateway_status_summary(),
+        'stats'          => $stats,
+        'subscriptions'  => $subscriptions,
+        'payments'       => $payments,
+        'total'          => $total,
+        'page'           => $page,
+        'totalPages'     => max(1, (int) ceil($total / TH_ADMIN_PAGE_SIZE)),
+    ]);
+}
+
+function admin_subscription_view(): void
+{
+    $admin = th_require_admin();
+    $subId = admin_safe_id($_GET['id'] ?? 0);
+    if ($subId === 0 || !th_db_configured()) {
+        th_not_found();
+
+        return;
+    }
+
+    $sub = subscription_find_by_id($subId);
+    if ($sub === null) {
+        th_not_found();
+
+        return;
+    }
+
+    $userId   = (int) $sub['user_id'];
+    $payments = subscription_payments_for_user($userId, 25);
+    $events   = subscription_events_for_user($userId, 30);
+
+    th_view('admin/subscription', admin_base_context($admin, 'subscriptions') + [
+        'title'       => 'Subscription #' . $subId . ' - Admin - Toyaab Handle',
+        'description' => 'Inspect and manage a user subscription record.',
+        'sub'         => $sub,
+        'payments'    => $payments,
+        'events'      => $events,
+    ]);
+}
+
+function admin_subscription_status_post(): void
+{
+    $admin = th_require_admin();
+    $subId = admin_safe_id($_POST['subscription_id'] ?? 0);
+    $back  = $subId > 0 ? '/admin/subscriptions/view?id=' . $subId : '/admin/subscriptions';
+    th_verify_csrf_or_fail($back);
+
+    $res = subscription_admin_update_status(
+        $admin,
+        $subId,
+        th_post_str('action'),
+        th_post_str('reason')
+    );
+
+    th_flash($res['ok'] ? 'success' : 'error', $res['message']);
+    th_redirect($back);
 }
