@@ -1,0 +1,33 @@
+# Root .htaccess for shared/cPanel hosting where the domain document root
+# points at the project root instead of /public.
+# It forwards every request into public/ while keeping URLs clean.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Never expose application folders, CLI scripts, hidden files, or docs directly.
+    RewriteRule ^(config|includes|controllers|models|services|views|database|storage|bin|tests|docs)(/|$) - [F,L]
+    RewriteRule ^api/v1\.php$ - [F,L]
+    RewriteRule ^\.(env|git) - [F,L]
+    RewriteRule ^[^/]+\.(md|sql|log|bak|ini|sh)$ - [F,L]
+
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Already inside /public? leave it alone.
+    RewriteCond %{REQUEST_URI} ^/public/ [OR]
+    RewriteCond %{REQUEST_URI} ^/\.well-known/
+    RewriteRule ^ - [L]
+
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<FilesMatch "^\.(env|git)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+Options -Indexes

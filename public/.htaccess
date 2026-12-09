@@ -1,0 +1,29 @@
+# Front-controller rewrite for Toyaab Handle.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Preserve bearer authentication through Apache/PHP-FPM rewrites.
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Serve existing files (css, js, images) directly.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Everything else goes through index.php
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Hide sensitive files if the docroot is ever misconfigured.
+<FilesMatch "^\.(env|git)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+Options -Indexes
