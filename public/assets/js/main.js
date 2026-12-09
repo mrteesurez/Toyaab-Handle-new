@@ -1,6 +1,68 @@
 /* Toyaab Handle - progressive enhancement only.
-   The site works without JavaScript; this adds live handle availability checks
-   against GET /api/handle/check (Phase 3.1). */
+   The site works without JavaScript; this adds mobile navigation toggles,
+   live handle availability checks (GET /api/handle/check), copy & share UI. */
+(function () {
+    "use strict";
+
+    document.documentElement.classList.add("has-js");
+
+    var toggle = document.getElementById("mobile-nav-toggle");
+    var drawer = document.getElementById("mobile-nav-drawer");
+    var backdrop = document.getElementById("mobile-nav-backdrop");
+
+    if (toggle && drawer) {
+        var isOpen = false;
+
+        function setMenu(open) {
+            isOpen = !!open;
+            toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+            toggle.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+            if (isOpen) {
+                drawer.removeAttribute("hidden");
+                if (backdrop) backdrop.removeAttribute("hidden");
+            } else {
+                drawer.setAttribute("hidden", "");
+                if (backdrop) backdrop.setAttribute("hidden", "");
+            }
+        }
+
+        toggle.addEventListener("click", function () {
+            setMenu(!isOpen);
+        });
+
+        if (backdrop) {
+            backdrop.addEventListener("click", function () {
+                setMenu(false);
+            });
+        }
+
+        drawer.querySelectorAll("[data-mobile-nav-close]").forEach(function (link) {
+            link.addEventListener("click", function () {
+                setMenu(false);
+            });
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && isOpen) {
+                setMenu(false);
+                toggle.focus();
+            }
+        });
+
+        if (window.matchMedia) {
+            var desktopQuery = window.matchMedia("(min-width: 56.25rem)");
+            var handleResize = function (e) {
+                if (e.matches && isOpen) setMenu(false);
+            };
+            if (desktopQuery.addEventListener) {
+                desktopQuery.addEventListener("change", handleResize);
+            } else if (desktopQuery.addListener) {
+                desktopQuery.addListener(handleResize);
+            }
+        }
+    }
+})();
+
 (function () {
     "use strict";
 

@@ -756,3 +756,22 @@ hashed credential import/rotation/revocation, shared quotas and redacted logs.
     strict category enum validation, and neutral responses that never leak
     private/pending/suspended profile existence.
 
+---
+
+## Phase 12 — Professional SaaS Homepage Redesign (2026-12-09)
+
+- **Shared Navigation & Footer (`views/layouts/header.php`, `views/layouts/footer.php`, `public/assets/css/main.css`, `public/assets/js/main.js`):**
+  - Replaced the basic flex header with a sticky 3-zone SaaS top bar (`Home`, `Features`, `How It Works`, `FAQ`, `Directory`, `Login`, `Create Your Handle` for guests; preserved `@handle`, `Dashboard`, conditional `Admin` when `th_is_admin($thUser)`, and `Sign out` for signed-in users).
+  - Added an accessible mobile hamburger toggle (`#mobile-nav-toggle`), backdrop, and slide-down drawer (`#mobile-nav-drawer`) with Escape/backdrop/link-click/resize dismissal in `main.js`.
+  - Added `.site-main-wide` modifier for full-bleed homepage sections while preserving existing container width on auth, dashboard, discovery, profile, and admin pages.
+  - Replaced the two-line footer with a responsive 4-column SaaS footer (`Brand`, `Product`, `Account`, `Support & Legal`) containing only working internal routes.
+- **SaaS Public Homepage (`views/home.php`, `public/assets/css/home.css`, `public/assets/js/home.js`, `controllers/HomeController.php`):**
+  - Built Sections A–I: Hero (with embedded live `@handle` availability checker + illustrative UI profile preview mockup), Trust comparison (`Why Toyaab Handle`), 8-card Key Features grid with clean inline stroke SVG icons, 3-step `How It Works`, 7-segment `Who Is It For?` audience cards, Interactive 5-theme Profile Preview Showcase (`Default`, `Clean`, `Professional`, `Creator`, `Dark`) powered by `home.js` and real `.identity` preset tokens, `Privacy & Safety` control pillars, accessible single-open 14-question FAQ accordion with `FAQPage` JSON-LD + progressive `.has-js` fallback, and high-contrast Final CTA.
+  - Excluded monetization/pricing features cleanly so Phase 13 monetization can be added later without rework.
+- **Static Legal & Support Pages (`controllers/HomeController.php`, `controllers/SeoController.php`, `public/index.php`, `views/legal/*`, `views/auth/register.php`):**
+  - Added stateless routes and views for `/privacy`, `/terms`, and `/contact`, included them in `/sitemap-static.xml`, and linked `/terms` and `/privacy` from the registration consent checkbox.
+- **Preview & Verification (`/.aistudio/preview-server.mjs`):**
+  - Synchronized the AI Studio Node preview server on port `3000` with the upgraded header, mobile drawer, redesigned homepage, footer, `/privacy`, `/terms`, and `/contact`.
+  - Verified JavaScript syntax (`node --check`), PHP view/controller CSP & balanced tag hygiene, and HTTP 200 checks across 13 live preview endpoints. Note: `php` / `mysql` binaries, headless Chromium/Playwright, and `.git` / GitHub PAT are not present in this sandbox container.
+
+

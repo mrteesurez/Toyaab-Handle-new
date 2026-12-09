@@ -47,7 +47,8 @@ A handle such as `@toheeb` represents a person:
 | Security, privacy, abuse protection | Phase 9.1 - done (full security audit & hardening) |
 | SEO, performance, production optimization | Phase 10.1 - done (public profile SEO & performance) |
 | Admin dashboard and moderation | Phase 11.1 - done (admin RBAC, moderation, reporting, audit log) |
-| Final production audit and deployment | Phase 12 - planned |
+| Professional SaaS homepage redesign | Phase 12 - done (SaaS landing page, mobile navigation, FAQ, legal/support pages) |
+| Monetization & production launch | Phase 13 / Production - planned |
 
 ## Technology stack
 
@@ -66,8 +67,8 @@ A handle such as `@toheeb` represents a person:
 │   ├── index.php           # front controller: boots app, registers routes
 │   ├── .htaccess           # pretty-URL rewrite into index.php
 │   └── assets/
-│       ├── css/main.css
-│       ├── js/main.js
+│       ├── css/main.css, home.css, discovery.css, admin.css
+│       ├── js/main.js, home.js
 │       └── images/
 ├── config/
 │   └── config.php          # config loader (reads .env / server environment)
@@ -88,6 +89,7 @@ A handle such as `@toheeb` represents a person:
 │   ├── layouts/header.php, footer.php
 │   ├── home.php
 │   ├── auth/login.php, register.php
+│   ├── legal/privacy.php, terms.php, contact.php
 │   ├── profile/public.php
 │   └── errors/404.php, 410.php
 ├── storage/
@@ -122,7 +124,8 @@ php -S localhost:8000 -t public
 
 Open <http://localhost:8000>. Useful routes:
 
-- `/` homepage
+- `/` SaaS public homepage (live handle check, feature overview, interactive theme preview, FAQ accordion)
+- `/privacy`, `/terms`, `/contact` public legal and support information pages
 - `/search?q=@toheeb` public-only handle discovery (works without JavaScript)
 - `/api/handles/search?q=toheeb` JSON discovery endpoint
 - `/register`, `/login`, `/logout` real authentication
@@ -301,6 +304,15 @@ update `README.md` and `Project_Notebook.md` -> small, clear commit -> push ->
 verify the push.
 
 ## Current project status
+
+**Phase 12 complete — professional SaaS homepage redesign**: redesigned the public
+homepage (`views/home.php`, `public/assets/css/home.css`, `public/assets/js/home.js`),
+upgraded the global sticky navigation bar and mobile hamburger drawer
+(`views/layouts/header.php`, `public/assets/js/main.js`) alongside a multi-column
+SaaS footer (`views/layouts/footer.php`), added functional `/privacy`, `/terms`,
+and `/contact` static pages (`controllers/HomeController.php`, `views/legal/*`)
+plus `FAQPage` Schema.org metadata, interactive profile theme preview switching,
+accessible single-open 14-question FAQ accordion, and updated `.aistudio/preview-server.mjs`.
 
 **Phase 11.1 complete — admin dashboard, moderation, and reporting**: added
 role-protected administrator area (`/admin`) with `th_require_admin()` RBAC

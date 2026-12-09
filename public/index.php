@@ -23,7 +23,8 @@ if ($apiPath === '/api/v1' || str_starts_with($apiPath, '/api/v1/')) {
 $reqMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 $isSeoRoute = in_array($apiPath, ['/robots.txt', '/sitemap.xml', '/sitemap-static.xml'], true)
     || preg_match('#^/sitemap-profiles-[1-9][0-9]{0,4}\.xml$#', $apiPath) === 1;
-$isPublicReadRoute = $apiPath === '/' || preg_match('#^/@[A-Za-z0-9_]{3,30}$#', $apiPath) === 1;
+$isPublicReadRoute = in_array($apiPath, ['/', '/privacy', '/terms', '/contact'], true)
+    || preg_match('#^/@[A-Za-z0-9_]{3,30}$#', $apiPath) === 1;
 $hasAuthCookie = !empty($_COOKIE['toyaab_handle_session']) || !empty($_COOKIE['th_remember']);
 if ($reqMethod === 'GET' && ($isSeoRoute || ($isPublicReadRoute && !$hasAuthCookie))) {
     define('TH_STATELESS_REQUEST', true);
@@ -46,6 +47,9 @@ th_security_headers();
 
 // ---------------------------------------------------------------- routes ----
 th_get('/', 'home_index');
+th_get('/privacy', 'home_privacy');
+th_get('/terms', 'home_terms');
+th_get('/contact', 'home_contact');
 th_get('/health', 'home_health');
 th_get('/robots.txt', 'seo_robots_txt');
 th_get('/sitemap.xml', 'seo_sitemap_index');
