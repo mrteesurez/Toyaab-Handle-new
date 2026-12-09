@@ -11,7 +11,7 @@
 
     <div class="identity-cover<?= $view['cover_url'] === null ? ' is-empty' : '' ?>">
         <?php if ($view['cover_url'] !== null): ?>
-            <img src="<?= e($view['cover_url']) ?>" alt="" loading="lazy">
+            <img src="<?= e($view['cover_url']) ?>" alt="" width="1440" height="450" decoding="async" fetchpriority="high">
         <?php endif; ?>
     </div>
 
@@ -19,7 +19,7 @@
         <div class="identity-head">
             <div class="identity-avatar" aria-hidden="true">
                 <?php if ($view['avatar_url'] !== null): ?>
-                    <img src="<?= e($view['avatar_url']) ?>" alt="">
+                    <img src="<?= e($view['avatar_url']) ?>" alt="" width="128" height="128" decoding="async" fetchpriority="high">
                 <?php else: ?>
                     <span><?= e($view['initials']) ?></span>
                 <?php endif; ?>

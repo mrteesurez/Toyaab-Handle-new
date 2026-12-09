@@ -63,7 +63,9 @@
     }
 
     var inputs = document.querySelectorAll("[data-handle-check]");
-    Array.prototype.forEach.call(inputs, wire);
+    if (inputs.length) {
+        Array.prototype.forEach.call(inputs, wire);
+    }
 })();
 
 /* Copy-to-clipboard for the public profile URL (Phase 3.2).
@@ -71,6 +73,9 @@
    non-secure-context browsers common on low-bandwidth connections. */
 (function () {
     "use strict";
+
+    var buttons = document.querySelectorAll("[data-copy-target]");
+    if (!buttons.length) return;
 
     function status(el, state, message) {
         if (!el) return;
@@ -92,7 +97,6 @@
         status(note, "is-failed", "Press Ctrl+C (or hold to copy) - the link is selected.");
     }
 
-    var buttons = document.querySelectorAll("[data-copy-target]");
     Array.prototype.forEach.call(buttons, function (btn) {
         btn.addEventListener("click", function () {
             var input = document.getElementById(btn.getAttribute("data-copy-target") || "");
@@ -112,11 +116,13 @@
     });
 })();
 
-/* Share button on the public profile (Phase 5.1).
-   Uses the native share sheet when the device offers one and quietly falls
-   back to copying the profile URL when it does not. No libraries. */
+/* Share button & form confirmations (Phase 5.1 / 9.1). */
 (function () {
     "use strict";
+
+    var buttons = document.querySelectorAll("[data-share-url]");
+    var confirmForms = document.querySelectorAll("form[data-confirm]");
+    if (!buttons.length && !confirmForms.length) return;
 
     function copyText(text, done) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -135,7 +141,6 @@
         done();
     }
 
-    var buttons = document.querySelectorAll("[data-share-url]");
     Array.prototype.forEach.call(buttons, function (btn) {
         btn.addEventListener("click", function () {
             var url = btn.getAttribute("data-share-url") || window.location.href;
@@ -154,7 +159,6 @@
         });
     });
 
-    var confirmForms = document.querySelectorAll("form[data-confirm]");
     Array.prototype.forEach.call(confirmForms, function (form) {
         form.addEventListener("submit", function (event) {
             var message = form.getAttribute("data-confirm") || "Are you sure?";

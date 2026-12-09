@@ -257,25 +257,59 @@ function profile_link_delete(int $profileId, string $platform): void
 }
 
 
-// ------------------------------------------------------- public profile -----
+/** Visible links only for public profile rendering (social + enabled custom links). */
+function profile_visible_links(int $profileId): array
+{
+    return th_fetch_all(
+        'SELECT label, url, icon, is_social
+           FROM profile_links
+          WHERE profile_id = ? AND (is_social = 1 OR is_visible = 1)
+          ORDER BY is_social ASC, position ASC, id ASC',
+        [$profileId]
+    );
+}
 
 /**
  * Fetch the user + profile pair behind a public handle.
  *
  * Only accounts in good standing are returned: suspended, deactivated and
  * soft-deleted accounts must never expose profile information, so they are
- * filtered out here at the data layer (the controller then renders a 404).
+ * filtered out here at the data layer.
  */
 function profile_public_by_username(string $username): ?array
 {
     return th_fetch(
-        "SELECT u.id          AS user_id,
-                u.name        AS account_name,
+        "SELECT u.id               AS user_id,
+                u.name             AS account_name,
                 u.username,
                 u.username_display,
                 u.email_verified_at,
                 u.status,
-                p.*
+                p.id,
+                p.display_name,
+                p.headline,
+                p.pronouns,
+                p.professional_title,
+                p.bio,
+                p.location,
+                p.website_url,
+                p.public_email,
+                p.public_phone,
+                p.show_email,
+                p.show_phone,
+                p.avatar_path,
+                p.avatar_thumb_path,
+                p.cover_path,
+                p.cover_thumb_path,
+                p.theme,
+                p.background_style,
+                p.button_style,
+                p.text_align,
+                p.avatar_shape,
+                p.card_style,
+                p.visibility,
+                p.is_indexable,
+                GREATEST(u.updated_at, p.updated_at) AS profile_updated_at
            FROM users u
            JOIN profiles p ON p.user_id = u.id
           WHERE u.username = ?
@@ -283,5 +317,121 @@ function profile_public_by_username(string $username): ?array
             AND u.status = 'active'
           LIMIT 1",
         [strtolower(trim($username))]
+    );
+}
+
+/**
+ * Resolve a public handle into one of:
+ *   - ['state' => 'ok', 'record' => array]
+ *   - ['state' => 'gone', 'record' => null]       (permanently deleted non-private profile)
+ *   - ['state' => 'not_found', 'record' => null]  (unknown, private, pending, suspended, deactivated)
+ *
+ * @return array{state:'ok'|'gone'|'not_found', record:?array}
+ */
+function profile_lookup_public_or_gone(string $username): array
+{
+    $row = th_fetch(
+        "SELECT u.id               AS user_id,
+                u.name             AS account_name,
+                u.username,
+                u.username_display,
+                u.email_verified_at,
+                u.status,
+                u.deleted_at,
+                p.id,
+                p.display_name,
+                p.headline,
+                p.pronouns,
+                p.professional_title,
+                p.bio,
+                p.location,
+                p.website_url,
+                p.public_email,
+                p.public_phone,
+                p.show_email,
+                p.show_phone,
+                p.avatar_path,
+                p.avatar_thumb_path,
+                p.cover_path,
+                p.cover_thumb_path,
+                p.theme,
+                p.background_style,
+                p.button_style,
+                p.text_align,
+                p.avatar_shape,
+                p.card_style,
+                p.visibility,
+                p.is_indexable,
+                GREATEST(u.updated_at, p.updated_at) AS profile_updated_at
+           FROM users u
+           LEFT JOIN profiles p ON p.user_id = u.id
+          WHERE u.username = ?
+          LIMIT 1",
+        [strtolower(trim($username))]
+    );
+
+    if ($row === null) {
+        return ['state' => 'not_found', 'record' => null];
+    }
+
+    $visibility = (string) ($row['visibility'] ?? 'public');
+    if ($row['deleted_at'] !== null) {
+        // Previously private profiles remain 404 so their past existence is never revealed.
+        return ['state' => $visibility === 'private' ? 'not_found' : 'gone', 'record' => null];
+    }
+
+    if ($row['status'] !== 'active' || empty($row['id']) || $visibility === 'private') {
+        return ['state' => 'not_found', 'record' => null];
+    }
+
+    return ['state' => 'ok', 'record' => $row];
+}
+
+/** Count indexable public profiles for paginated XML sitemaps. */
+function profile_sitemap_count(array $excludedHandles = []): int
+{
+    $excludedSql = $excludedHandles === []
+        ? ''
+        : ' AND u.username NOT IN (' . implode(',', array_fill(0, count($excludedHandles), '?')) . ')';
+
+    $row = th_fetch(
+        "SELECT COUNT(*) AS total
+           FROM users u
+           JOIN profiles p ON p.user_id = u.id
+          WHERE u.deleted_at IS NULL
+            AND u.status = 'active'
+            AND u.username IS NOT NULL
+            AND u.username <> ''
+            AND p.visibility = 'public'
+            AND p.is_indexable = 1" . $excludedSql,
+        $excludedHandles
+    );
+
+    return (int) ($row['total'] ?? 0);
+}
+
+/** Fetch one page of indexable public handles for XML sitemaps. */
+function profile_sitemap_page(int $limit, int $offset, array $excludedHandles = []): array
+{
+    $limit  = max(1, min(5000, $limit));
+    $offset = max(0, $offset);
+    $excludedSql = $excludedHandles === []
+        ? ''
+        : ' AND u.username NOT IN (' . implode(',', array_fill(0, count($excludedHandles), '?')) . ')';
+
+    return th_fetch_all(
+        "SELECT u.username,
+                GREATEST(u.updated_at, p.updated_at) AS updated_at
+           FROM users u
+           JOIN profiles p ON p.user_id = u.id
+          WHERE u.deleted_at IS NULL
+            AND u.status = 'active'
+            AND u.username IS NOT NULL
+            AND u.username <> ''
+            AND p.visibility = 'public'
+            AND p.is_indexable = 1" . $excludedSql . "
+          ORDER BY u.id ASC
+          LIMIT {$limit} OFFSET {$offset}",
+        $excludedHandles
     );
 }

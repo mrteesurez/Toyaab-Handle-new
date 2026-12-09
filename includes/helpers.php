@@ -37,6 +37,80 @@ function th_handle_url(string $username): string
     return th_config('app.handle_url') . '/@' . ltrim($username, '@');
 }
 
+/** Build a cache-busted static asset path under public/. */
+function th_asset(string $path): string
+{
+    $clean = '/' . ltrim($path, '/');
+    $full  = TH_ROOT . '/public' . $clean;
+    if (is_file($full)) {
+        $mtime = @filemtime($full);
+        if (is_int($mtime) && $mtime > 0) {
+            return $clean . '?v=' . $mtime;
+        }
+    }
+
+    return $clean;
+}
+
+/** Collapse whitespace and truncate cleanly without breaking UTF-8. */
+function th_truncate(string $text, int $maxLength = 160): string
+{
+    $clean = trim((string) preg_replace('/\s+/u', ' ', $text));
+    if ($clean === '' || mb_strlen($clean) <= $maxLength) {
+        return $clean;
+    }
+
+    $slice = mb_substr($clean, 0, max(1, $maxLength - 1));
+    $space = mb_strrpos($slice, ' ');
+    if (is_int($space) && $space >= (int) floor($maxLength * 0.6)) {
+        $slice = mb_substr($slice, 0, $space);
+    }
+
+    return rtrim($slice, " \t\n\r\0\x0B.,;:-") . '…';
+}
+
+/**
+ * Emit cache-friendly HTTP headers for anonymous public pages and optionally
+ * short-circuit with 304 Not Modified when ETag / Last-Modified match.
+ */
+function th_public_cache_headers(int $maxAge = 300, ?string $etag = null, ?int $lastModified = null): bool
+{
+    if (headers_sent()) {
+        return false;
+    }
+
+    header_remove('Pragma');
+    header_remove('Expires');
+    header('Cache-Control: public, max-age=' . max(0, $maxAge) . ', stale-while-revalidate=60');
+    header('Vary: Cookie');
+
+    if ($etag !== null) {
+        header('ETag: ' . $etag);
+    }
+    if ($lastModified !== null && $lastModified > 0) {
+        header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $lastModified) . ' GMT');
+    }
+
+    $ifNoneMatch = trim((string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? ''));
+    if ($etag !== null && $ifNoneMatch !== '' && ($ifNoneMatch === $etag || $ifNoneMatch === 'W/' . $etag)) {
+        http_response_code(304);
+
+        return true;
+    }
+
+    $ifModSince = trim((string) ($_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? ''));
+    if ($lastModified !== null && $lastModified > 0 && $ifModSince !== '') {
+        $clientTs = strtotime($ifModSince);
+        if ($clientTs !== false && $clientTs >= $lastModified) {
+            http_response_code(304);
+
+            return true;
+        }
+    }
+
+    return false;
+}
+
 /** Safely coerce a scalar request value to string without array-to-string warnings. */
 function th_str(mixed $value, string $default = ''): string
 {

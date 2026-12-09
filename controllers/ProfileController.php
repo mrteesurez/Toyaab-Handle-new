@@ -2,12 +2,10 @@
 /**
  * Public handle route: /@username
  *
- * Phase 5.1 renders the real public identity page. Malformed, reserved and
- * unknown handles - and accounts that are suspended, deactivated or deleted -
- * all render the same 404 page so no profile information is ever exposed.
- * Visibility is honoured here: "private" profiles 404 for everyone, while
- * "unlisted" profiles stay reachable by direct URL but ask search engines not
- * to index them.
+ * Phase 10.1 adds full SEO metadata (Open Graph, Twitter/X, canonical URL,
+ * Schema.org ProfilePage JSON-LD), HTTP cache validation for anonymous visits,
+ * 404 for unknown/private/inactive handles, and 410 Gone for permanently
+ * deleted public profiles without leaking private or personal information.
  */
 
 declare(strict_types=1);
@@ -23,10 +21,16 @@ function profile_show(string $username): void
         return;
     }
 
-    $record = profile_public_by_username($username);
+    $lookup = profile_lookup_public_or_gone($username);
 
-    // Unknown handle, unavailable account, or a profile set to private.
-    if ($record === null || ($record['visibility'] ?? 'public') === 'private') {
+    if ($lookup['state'] === 'gone') {
+        th_gone();
+
+        return;
+    }
+
+    $record = $lookup['record'];
+    if ($record === null) {
         th_not_found();
 
         return;
@@ -34,19 +38,42 @@ function profile_show(string $username): void
 
     $view  = profile_public_view($record);
     $links = profile_public_links((int) $record['id']);
+    $seo   = profile_seo_metadata($view, $links);
 
-    $description = $view['bio'] !== null && $view['bio'] !== ''
-        ? mb_substr((string) $view['bio'], 0, 160)
-        : $view['display_name'] . ' (@' . $view['handle'] . ') on Toyaab Handle.';
+    if ($view['unlisted'] && !headers_sent()) {
+        header('X-Robots-Tag: noindex, nofollow');
+    }
+
+    // Cache public profiles for anonymous visitors (no active auth cookie/session).
+    $isAnonymous = !function_exists('th_auth_user') || th_auth_user() === null;
+    if ($isAnonymous && !$view['unlisted']) {
+        $lastMod = !empty($view['updated_at']) ? strtotime((string) $view['updated_at']) : false;
+        $etag    = '"' . substr(hash('sha256', implode('|', [
+            $view['canonical_url'],
+            (string) ($view['updated_at'] ?? ''),
+            $view['style_class'] ?? '',
+            (string) count($links['social']),
+            (string) count($links['custom']),
+        ])), 0, 24) . '"';
+
+        if (th_public_cache_headers(300, $etag, $lastMod !== false ? $lastMod : null)) {
+            return;
+        }
+    }
 
     th_view('profile/public', [
-        'title'       => $view['display_name'] . ' (@' . $view['handle'] . ') - Toyaab Handle',
-        'description' => $description,
-        'canonical'   => $view['handle_url'],
-        'robots'      => $view['unlisted'] ? 'noindex, nofollow' : null,
-        'og_image'    => $view['cover_url'] ?? $view['avatar_url'],
-        'view'        => $view,
-        'social'      => $links['social'],
-        'custom'      => $links['custom'],
+        'title'            => $seo['title'],
+        'description'      => $seo['description'],
+        'canonical'        => $seo['canonical'],
+        'robots'           => $seo['robots'],
+        'og_type'          => $seo['og_type'],
+        'profile_username' => $seo['profile_username'],
+        'og_image'         => $seo['og_image'],
+        'og_image_alt'     => $seo['og_image_alt'],
+        'twitter_card'     => $seo['twitter_card'],
+        'json_ld'          => $seo['json_ld'],
+        'view'             => $view,
+        'social'           => $links['social'],
+        'custom'           => $links['custom'],
     ]);
 }

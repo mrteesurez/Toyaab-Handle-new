@@ -52,5 +52,28 @@ function th_dispatch(): void
 function th_not_found(): void
 {
     http_response_code(404);
-    th_view('errors/404', ['title' => 'Page not found - Toyaab Handle']);
+    if (!headers_sent()) {
+        header('X-Robots-Tag: noindex, nofollow');
+    }
+    th_view('errors/404', [
+        'title'       => 'Page not found - Toyaab Handle',
+        'description' => 'The requested Toyaab Handle page could not be found.',
+        'robots'      => 'noindex, nofollow',
+    ]);
+}
+
+function th_gone(): void
+{
+    http_response_code(410);
+    if (!headers_sent()) {
+        header_remove('Pragma');
+        header_remove('Expires');
+        header('Cache-Control: public, max-age=3600');
+        header('X-Robots-Tag: noindex, nofollow');
+    }
+    th_view('errors/410', [
+        'title'       => 'Profile no longer available - Toyaab Handle',
+        'description' => 'This Toyaab Handle profile has been permanently removed.',
+        'robots'      => 'noindex, nofollow',
+    ]);
 }

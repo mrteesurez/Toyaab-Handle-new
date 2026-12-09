@@ -28,4 +28,6 @@ require_once TH_ROOT . '/includes/ratelimit.php';
 require_once TH_ROOT . '/includes/router.php';
 require_once TH_ROOT . '/includes/view.php';
 
-th_session_start();
+if (!defined('TH_STATELESS_REQUEST') || !TH_STATELESS_REQUEST) {
+    th_session_start();
+}

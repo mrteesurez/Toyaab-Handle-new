@@ -45,7 +45,7 @@ A handle such as `@toheeb` represents a person:
 | Handle search and discovery | Phase 7.1 - done (rate limiting added in Phase 9.1) |
 | Versioned trusted-service API | Phase 8.2 - implemented; deployment/provisioning pending |
 | Security, privacy, abuse protection | Phase 9.1 - done (full security audit & hardening) |
-| SEO, performance, production optimization | Phase 10 - planned |
+| SEO, performance, production optimization | Phase 10.1 - done (public profile SEO & performance) |
 | Admin dashboard and moderation | Phase 11 - planned |
 | Final production audit and deployment | Phase 12 - planned |
 
@@ -89,7 +89,7 @@ A handle such as `@toheeb` represents a person:
 │   ├── home.php
 │   ├── auth/login.php, register.php
 │   ├── profile/public.php
-│   └── errors/404.php
+│   └── errors/404.php, 410.php
 ├── storage/
 │   ├── uploads/            # user uploads (never executed, git-ignored)
 │   └── logs/app.log        # application log (git-ignored, deny from all)
@@ -132,9 +132,10 @@ Open <http://localhost:8000>. Useful routes:
 - `/claim` claim your unique handle (authenticated)
 - `/dashboard/profile`, `/dashboard/handle`, `/dashboard/account` dashboard sections
 - `/api/handle/check?username=toheeb` JSON availability check
-- `/@yourname` public profile page
+- `/@yourname` public profile page (canonical URL, Open Graph, Twitter/X, JSON-LD, 404/410)
+- `/robots.txt`, `/sitemap.xml`, `/sitemap-static.xml`, `/sitemap-profiles-1.xml` crawler & XML sitemap endpoints
 - `/dashboard/links` add, edit, reorder, hide and delete profile links
-- `/health` JSON health check (PHP version + database reachability)
+- `/health` JSON health check (database reachability; debug fields gated)
 
 ## Database setup
 
@@ -293,6 +294,19 @@ update `README.md` and `Project_Notebook.md` -> small, clear commit -> push ->
 verify the push.
 
 ## Current project status
+
+**Phase 10.1 complete — public profile SEO and performance**: added per-profile
+canonical URLs (`https://handle.toyaab.com/@handle`), `<title>`, meta
+descriptions, Open Graph (`og:type="profile"`, `profile:username`, image alt),
+Twitter/X cards, Schema.org `ProfilePage`/`Person` JSON-LD (and `WebSite`
+JSON-LD on `/`), privacy guards excluding `private`/hidden contact data from
+all SEO tags and sitemaps, `noindex, nofollow` on `unlisted` profiles, `/robots.txt`,
+paginated XML sitemaps (`/sitemap.xml`, `/sitemap-static.xml`, `/sitemap-profiles-{n}.xml`),
+branded `404` and privacy-safe `410 Gone` pages for permanently deleted public
+profiles, plus performance optimizations (stateless/cookieless public caching &
+`ETag`/`304`, `MediaController` `ETag`/`304`, progressive JPEG/GD compression,
+`defer`red JS, cache-busted assets, Apache `mod_deflate`/`mod_expires`, SVG
+favicon, and narrowed SQL queries).
 
 **Phase 9.1 complete — full security audit and hardening**: audited
 authentication, database access, forms, uploads, routing, APIs, account

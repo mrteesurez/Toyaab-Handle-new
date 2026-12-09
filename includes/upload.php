@@ -35,8 +35,8 @@ const TH_UPLOAD_MAX_PIXELS    = 25000000;
 function th_upload_rules(string $kind): array
 {
     return match ($kind) {
-        'cover' => ['dir' => 'covers',  'max' => 5 * 1024 * 1024, 'width' => 1600, 'height' => 500],
-        default => ['dir' => 'avatars', 'max' => 2 * 1024 * 1024, 'width' => 512,  'height' => 512],
+        'cover' => ['dir' => 'covers',  'max' => 5 * 1024 * 1024, 'width' => 1440, 'height' => 450],
+        default => ['dir' => 'avatars', 'max' => 2 * 1024 * 1024, 'width' => 400,  'height' => 400],
     };
 }
 
@@ -208,14 +208,17 @@ function th_make_optimised_copy(
             imagefilledrectangle($canvas, 0, 0, $dstW, $dstH, $transparent);
         }
         imagecopyresampled($canvas, $image, 0, 0, 0, 0, $dstW, $dstH, $srcW, $srcH);
+        if ($mime === 'image/jpeg') {
+            @imageinterlace($canvas, true);
+        }
 
         $name   = $base . '_opt.' . $ext;
         $target = $dir . '/' . $name;
         $saved  = match ($mime) {
             'image/jpeg' => imagejpeg($canvas, $target, 82),
-            'image/png'  => imagepng($canvas, $target, 6),
+            'image/png'  => imagepng($canvas, $target, 7),
             'image/gif'  => imagegif($canvas, $target),
-            'image/webp' => function_exists('imagewebp') ? imagewebp($canvas, $target, 82) : false,
+            'image/webp' => function_exists('imagewebp') ? imagewebp($canvas, $target, 80) : false,
             default      => false,
         };
 

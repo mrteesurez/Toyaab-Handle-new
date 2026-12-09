@@ -44,7 +44,7 @@ function th_auth_user(): ?array
         return null;
     }
 
-    if (!empty($_SESSION['user_id'])) {
+    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['user_id'])) {
         $user = user_find((int) $_SESSION['user_id']);
         $sigOk = $user !== null
             && isset($_SESSION['_auth_sig'])

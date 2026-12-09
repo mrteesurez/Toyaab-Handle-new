@@ -374,7 +374,7 @@ function profile_public_links(int $profileId): array
     $social = [];
     $custom = [];
 
-    foreach (profile_links($profileId) as $link) {
+    foreach (profile_visible_links($profileId) as $link) {
         $url = (string) ($link['url'] ?? '');
         // Re-check the stored value: a link is only rendered when it still
         // passes today's safety rules, so nothing unsafe can survive in data.
@@ -383,9 +383,6 @@ function profile_public_links(int $profileId): array
         }
 
         $isSocial = !empty($link['is_social']);
-        if (!$isSocial && empty($link['is_visible'])) {
-            continue; // disabled by the owner
-        }
 
         $entry = [
             'platform' => (string) ($link['icon'] ?? ''),
@@ -427,28 +424,140 @@ function profile_public_view(array $record): array
         $displayName = (string) $record['account_name'];
     }
 
-    $handle = (string) ($record['username_display'] ?? $record['username']);
+    $handle       = (string) ($record['username_display'] ?? $record['username']);
+    $canonicalRaw = strtolower((string) ($record['username'] ?? $handle));
 
     return [
-        'handle'       => $handle,
-        'handle_url'   => th_handle_url($handle),
-        'display_name' => $displayName,
-        'initials'     => profile_initials($displayName),
-        'verified'     => !empty($record['email_verified_at']),
-        'pronouns'     => $record['pronouns'] ?? null,
-        'title'        => $record['professional_title'] ?? null,
-        'headline'     => $record['headline'] ?? null,
-        'bio'          => $record['bio'] ?? null,
-        'location'     => $record['location'] ?? null,
-        'website'      => !empty($record['website_url']) ? profile_normalize_url((string) $record['website_url']) : null,
-        'email'        => !empty($record['show_email']) ? ($record['public_email'] ?? null) : null,
-        'phone'        => !empty($record['show_phone']) ? ($record['public_phone'] ?? null) : null,
-        'avatar_url'   => profile_avatar_url($record),
-        'cover_url'    => profile_cover_url($record),
-        'unlisted'     => ($record['visibility'] ?? 'public') === 'unlisted',
+        'handle'        => $handle,
+        'handle_url'    => th_handle_url($handle),
+        'canonical_url' => th_handle_url($canonicalRaw),
+        'display_name'  => $displayName,
+        'initials'      => profile_initials($displayName),
+        'verified'      => !empty($record['email_verified_at']),
+        'pronouns'      => $record['pronouns'] ?? null,
+        'title'         => $record['professional_title'] ?? null,
+        'headline'      => $record['headline'] ?? null,
+        'bio'           => $record['bio'] ?? null,
+        'location'      => $record['location'] ?? null,
+        'website'       => !empty($record['website_url']) ? profile_normalize_url((string) $record['website_url']) : null,
+        'email'         => !empty($record['show_email']) ? ($record['public_email'] ?? null) : null,
+        'phone'         => !empty($record['show_phone']) ? ($record['public_phone'] ?? null) : null,
+        'avatar_url'    => profile_avatar_url($record),
+        'cover_url'     => profile_cover_url($record),
+        'unlisted'      => ($record['visibility'] ?? 'public') === 'unlisted',
+        'indexable'     => ($record['visibility'] ?? 'public') === 'public' && !empty($record['is_indexable']),
+        'updated_at'    => $record['profile_updated_at'] ?? $record['updated_at'] ?? null,
         // Phase 6.2: preset keys turned into predefined CSS classes.
-        'appearance'   => profile_appearance($record),
-        'style_class'  => profile_appearance_classes($record),
+        'appearance'    => profile_appearance($record),
+        'style_class'   => profile_appearance_classes($record),
+    ];
+}
+
+/**
+ * Build search-engine & social-sharing metadata strictly from public identity fields.
+ * Never includes private profile fields or hidden contact info.
+ *
+ * @return array<string,mixed>
+ */
+function profile_seo_metadata(array $view, array $links): array
+{
+    $handle       = strtolower((string) $view['handle']);
+    $displayName  = (string) $view['display_name'];
+    $canonicalUrl = (string) ($view['canonical_url'] ?? th_handle_url($handle));
+    $headline     = trim((string) ($view['headline'] ?? ''));
+    $titleField   = trim((string) ($view['title'] ?? ''));
+    $location     = trim((string) ($view['location'] ?? ''));
+    $bio          = trim((string) ($view['bio'] ?? ''));
+
+    // Optimal concise <title> (preferring Display Name (@handle) - Toyaab Handle).
+    $baseTitle = $displayName . ' (@' . $view['handle'] . ')';
+    $title     = mb_strlen($baseTitle) <= 44
+        ? $baseTitle . ' - Toyaab Handle'
+        : th_truncate($baseTitle, 60);
+
+    // Build compelling meta description strictly from public fields (120-160 chars target).
+    $summaryParts = array_values(array_filter([
+        $bio !== '' ? $bio : ($headline !== '' ? $headline : $titleField),
+        ($bio === '' && $location !== '') ? 'Based in ' . $location . '.' : '',
+    ]));
+    $rawDesc = $summaryParts !== []
+        ? implode(' ', $summaryParts)
+        : $displayName . ' (@' . $view['handle'] . ') — view public bio, website, and verified links on Toyaab Handle.';
+    $description = th_truncate($rawDesc, 160);
+
+    $ogImage    = $view['cover_url'] ?? $view['avatar_url'];
+    $ogImageAlt = null;
+    if ($view['cover_url'] !== null) {
+        $ogImageAlt = $displayName . ' (@' . $view['handle'] . ') profile cover image';
+    } elseif ($view['avatar_url'] !== null) {
+        $ogImageAlt = $displayName . ' (@' . $view['handle'] . ') profile photo';
+    }
+
+    $unlisted = !empty($view['unlisted']);
+    $jsonLd   = null;
+
+    if (!$unlisted) {
+        $sameAs = [];
+        if (!empty($view['website'])) {
+            $sameAs[] = (string) $view['website'];
+        }
+        foreach (array_merge($links['social'] ?? [], $links['custom'] ?? []) as $item) {
+            if (!empty($item['url'])) {
+                $sameAs[] = (string) $item['url'];
+            }
+        }
+        $sameAs = array_values(array_unique(array_slice($sameAs, 0, 20)));
+
+        $person = [
+            '@type'         => 'Person',
+            'name'          => $displayName,
+            'alternateName' => '@' . $handle,
+            'identifier'    => $handle,
+            'url'           => $canonicalUrl,
+            'description'   => $description,
+        ];
+        if (!empty($view['avatar_url'])) {
+            $person['image'] = (string) $view['avatar_url'];
+        }
+        if ($titleField !== '') {
+            $person['jobTitle'] = $titleField;
+        }
+        if ($location !== '') {
+            $person['homeLocation'] = [
+                '@type' => 'Place',
+                'name'  => $location,
+            ];
+        }
+        if ($sameAs !== []) {
+            $person['sameAs'] = $sameAs;
+        }
+
+        $jsonLd = [
+            '@context'   => 'https://schema.org',
+            '@type'      => 'ProfilePage',
+            'url'        => $canonicalUrl,
+            'name'       => $title,
+            'mainEntity' => $person,
+        ];
+        if (!empty($view['updated_at'])) {
+            $ts = strtotime((string) $view['updated_at']);
+            if ($ts !== false) {
+                $jsonLd['dateModified'] = gmdate('c', $ts);
+            }
+        }
+    }
+
+    return [
+        'title'            => $title,
+        'description'      => $description,
+        'canonical'        => $canonicalUrl,
+        'robots'           => $unlisted ? 'noindex, nofollow' : null,
+        'og_type'          => 'profile',
+        'profile_username' => $unlisted ? null : $handle,
+        'og_image'         => $ogImage,
+        'og_image_alt'     => $ogImageAlt,
+        'twitter_card'     => $view['cover_url'] !== null ? 'summary_large_image' : 'summary',
+        'json_ld'          => $jsonLd,
     ];
 }
 

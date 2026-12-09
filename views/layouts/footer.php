@@ -3,6 +3,6 @@
     <p>&copy; <?= date('Y') ?> Toyaab Handle - the identity layer of the Toyaab ecosystem.</p>
     <p class="muted"><?= e(th_config('app.handle_url')) ?>/@username</p>
 </footer>
-<script src="/assets/js/main.js"></script>
+<script src="<?= e(th_asset('/assets/js/main.js')) ?>" defer></script>
 </body>
 </html>

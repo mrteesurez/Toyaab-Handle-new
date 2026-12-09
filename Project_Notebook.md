@@ -21,12 +21,11 @@ Toyaab Account.
 - **Phase 7.1 (Handle discovery): COMPLETE (rate limiting added in Phase 9.1)**
 - **Phase 8.2 (Trusted-service API security): IMPLEMENTED; deployment/provisioning pending**
 - **Phase 9.1 (Full Security Audit and Hardening): COMPLETE**
-- Application audited across authentication, database, forms, uploads, routing,
-  API, account security, privacy, and HTTP headers. Migration
-  `007_security_rate_limits.sql` adds `rate_limits`; refreshed `database/schema.sql`
-  and `public/downloads/toyaab_handle.sql` stay byte-identical. No production
-  cPanel deployment was changed, and local PHP/MySQL execution remains pending
-  (binaries absent from container).
+- **Phase 10.1 (Public Profile SEO and Performance): COMPLETE**
+- Application audited and optimized for search engines, social link previews,
+  crawlers (`/robots.txt`, paginated `/sitemap.xml`), `404`/`410` status
+  handling, and low-bandwidth mobile performance. Local PHP/MySQL execution and
+  GitHub remote push remain pending due to container environment constraints.
 
 ## Technology Stack
 
@@ -651,3 +650,51 @@ hashed credential import/rotation/revocation, shared quotas and redacted logs.
   `tests/discovery.test.php`, `tests/service-api.test.php`, and
   `tests/service-api-concurrency.test.php` on PHP 8.1+ + MariaDB/MySQL `_test`
   DB before deploying; apply `007_security_rate_limits.sql` on existing servers.
+
+## Phase 10.1 — Public Profile SEO and Performance (2026-12-09)
+
+- **Status:** implemented locally; PHP lint/test execution and GitHub push
+  pending environment with PHP/MySQL and GitHub credentials (`.git` was removed
+  by workspace snapshot, and `storage/logs/.htaccess` + `storage/uploads/.htaccess`
+  were restored).
+- **Public Profile SEO (`services/ProfileService.php`, `controllers/ProfileController.php`, `views/layouts/header.php`):**
+  - Canonical URLs normalized to lowercase handle (`https://handle.toyaab.com/@handle`),
+    plus branded `<title>`, 160-character public-only meta descriptions (`th_truncate()`),
+    Open Graph (`og:site_name`, `og:type="profile"`, `profile:username`, `og:image:alt`),
+    Twitter/X cards (`summary_large_image` when cover image exists, `summary` otherwise),
+    and Schema.org `ProfilePage` -> `Person` JSON-LD safely escaped against `</script>`
+    breakouts.
+  - Added `WebSite` + `SearchAction` JSON-LD and canonical metadata to `HomeController::home_index()`.
+  - Strictly excludes private profiles, hidden emails/phones (`show_email`/`show_phone`),
+    and inactive/deleted account details from metadata and JSON-LD; `unlisted`
+    profiles return `noindex, nofollow` (meta + `X-Robots-Tag`) and omit JSON-LD.
+- **Crawler & Status Architecture (`controllers/SeoController.php`, `models/Profile.php`, `views/errors/404.php`, `views/errors/410.php`):**
+  - Added `GET /robots.txt` blocking `/dashboard`, `/claim`, auth/recovery routes,
+    `/search`, `/api/`, `/health`, and `/downloads/`, while advertising `/sitemap.xml`.
+  - Added paginated XML sitemap architecture (`/sitemap.xml` index ->
+    `/sitemap-static.xml` + `/sitemap-profiles-{page}.xml` at 1,000 handles/page),
+    listing only `status='active'`, `deleted_at IS NULL`, non-reserved,
+    `visibility='public'`, `is_indexable=1` handles with `<lastmod>`.
+  - Added `profile_lookup_public_or_gone()` and `th_gone()` (`views/errors/410.php`):
+    permanently deleted non-private handles return privacy-safe HTTP `410 Gone`
+    (`noindex, nofollow`, zero user details leaked); previously `private`,
+    suspended, deactivated, pending, reserved, malformed, or unknown handles return
+    branded HTTP `404` (`views/errors/404.php`).
+- **Performance & Low-Bandwidth Optimization:**
+  - Marked SEO routes and cookieless `GET /` / `/@username` requests with
+    `TH_STATELESS_REQUEST` in `public/index.php` so PHP skips `session_start()`
+    overhead for anonymous visitors and crawlers, enabling `Cache-Control: public, max-age=300`
+    + `ETag` / `Last-Modified` / `304 Not Modified` (`th_public_cache_headers()`).
+  - Added `ETag`, `Last-Modified`, and `304 Not Modified` to `MediaController::media_show()`.
+  - Narrowed SQL queries in `models/Profile.php` (`profile_public_by_username`,
+    `profile_visible_links` filtering disabled links in SQL instead of PHP).
+  - Optimized GD uploads (`includes/upload.php`: `400x400` avatar, `1440x450` cover,
+    progressive JPEG interlacing, PNG compression 7, WebP 80), added explicit
+    image dimensions + `decoding="async"` + `fetchpriority="high"` in `views/profile/public.php`,
+    added `public/assets/images/favicon.svg` (stopping missing-favicon 404 PHP hits),
+    added `th_asset()` cache-busting, `defer`red `main.js` with early DOM guards,
+    deduplicated `main.css` with `aspect-ratio`, `content-visibility: auto`, and
+    `prefers-reduced-motion`, and enabled `mod_deflate` + 1-year `mod_expires`/`mod_headers`
+    caching in `public/.htaccess`.
+- **Database changes:** none (reuses existing `idx_profiles_visibility`,
+  `idx_users_status`, `idx_users_deleted_at`, and `uq_users_username` indexes).

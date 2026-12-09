@@ -19,6 +19,16 @@ if ($apiPath === '/api/v1' || str_starts_with($apiPath, '/api/v1/')) {
     exit;
 }
 
+// Skip starting a PHP session for stateless SEO endpoints or cookieless public profile/home GETs.
+$reqMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+$isSeoRoute = in_array($apiPath, ['/robots.txt', '/sitemap.xml', '/sitemap-static.xml'], true)
+    || preg_match('#^/sitemap-profiles-[1-9][0-9]{0,4}\.xml$#', $apiPath) === 1;
+$isPublicReadRoute = $apiPath === '/' || preg_match('#^/@[A-Za-z0-9_]{3,30}$#', $apiPath) === 1;
+$hasAuthCookie = !empty($_COOKIE['toyaab_handle_session']) || !empty($_COOKIE['th_remember']);
+if ($reqMethod === 'GET' && ($isSeoRoute || ($isPublicReadRoute && !$hasAuthCookie))) {
+    define('TH_STATELESS_REQUEST', true);
+}
+
 require_once TH_ROOT . '/includes/bootstrap.php';
 require_once TH_ROOT . '/includes/auth.php';
 require_once TH_ROOT . '/controllers/HomeController.php';
@@ -28,12 +38,17 @@ require_once TH_ROOT . '/controllers/ProfileController.php';
 require_once TH_ROOT . '/controllers/HandleController.php';
 require_once TH_ROOT . '/controllers/MediaController.php';
 require_once TH_ROOT . '/controllers/DiscoveryController.php';
+require_once TH_ROOT . '/controllers/SeoController.php';
 
 th_security_headers();
 
 // ---------------------------------------------------------------- routes ----
 th_get('/', 'home_index');
 th_get('/health', 'home_health');
+th_get('/robots.txt', 'seo_robots_txt');
+th_get('/sitemap.xml', 'seo_sitemap_index');
+th_get('/sitemap-static.xml', 'seo_sitemap_static');
+th_get('/sitemap-profiles-([1-9][0-9]{0,4})\\.xml', 'seo_sitemap_profiles');
 
 // Public handle discovery (Phase 7.1).
 th_get('/search', 'discovery_page');
