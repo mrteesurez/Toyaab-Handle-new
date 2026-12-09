@@ -48,6 +48,7 @@ A handle such as `@toheeb` represents a person:
 | SEO, performance, production optimization | Phase 10.1 - done (public profile SEO & performance) |
 | Admin dashboard and moderation | Phase 11.1 - done (admin RBAC, moderation, reporting, audit log) |
 | Professional SaaS homepage redesign | Phase 12 - done (SaaS landing page, mobile navigation, FAQ, legal/support pages) |
+| Official brand colour system redesign | Phase 12.2 - done (Deep Royal Blue, Electric Blue, Soft Indigo & Clean White palette) |
 | Monetization & production launch | Phase 13 / Production - planned |
 
 ## Technology stack
@@ -304,6 +305,19 @@ update `README.md` and `Project_Notebook.md` -> small, clear commit -> push ->
 verify the push.
 
 ## Current project status
+
+**Phase 12.2 complete — official Toyaab Handle brand colour redesign**: replaced
+the earlier green visual palette across all application stylesheets and brand
+assets (`public/assets/css/main.css`, `public/assets/css/home.css`,
+`public/assets/css/discovery.css`, `public/assets/css/admin.css`,
+`public/assets/images/favicon.svg`) with the unified Royal Blue (`#123B8A`),
+Electric Blue (`#2563EB`), Soft Indigo (`#6366F1`), and Clean White (`#FFFFFF`)
+design-token system defined in `:root`. Updated the header, homepage sections,
+footer, buttons, forms, auth screens, dashboard, directory search, error pages,
+admin moderation area, and default public profile accent while preserving user
+profile customization presets (`Clean`, `Professional`, `Creator`, `Dark`) and
+maintaining full PHP/MySQL parity. Clear browser/CDN caches if needed after
+uploading static assets (`th_asset()` cache-busts stylesheet query strings).
 
 **Phase 12 complete — professional SaaS homepage redesign**: redesigned the public
 homepage (`views/home.php`, `public/assets/css/home.css`, `public/assets/js/home.js`),

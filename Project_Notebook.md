@@ -774,4 +774,24 @@ hashed credential import/rotation/revocation, shared quotas and redacted logs.
   - Synchronized the AI Studio Node preview server on port `3000` with the upgraded header, mobile drawer, redesigned homepage, footer, `/privacy`, `/terms`, and `/contact`.
   - Verified JavaScript syntax (`node --check`), PHP view/controller CSP & balanced tag hygiene, and HTTP 200 checks across 13 live preview endpoints. Note: `php` / `mysql` binaries, headless Chromium/Playwright, and `.git` / GitHub PAT are not present in this sandbox container.
 
+---
+
+## Phase 12.2 — Official Brand Colour Redesign (2026-12-09)
+
+- **Central Design Token Architecture (`public/assets/css/main.css`):**
+  - Replaced legacy emerald-green hex values with centralized `:root` CSS custom properties consumed across all stylesheets (`main.css`, `home.css`, `discovery.css`, `admin.css`), keeping existing semantic aliases (`--brand`, `--ink`, `--surface`, `--line`) mapped cleanly to the new palette:
+    - Primary Brand: `--color-primary` (`#123B8A` Deep Royal Blue), `--color-primary-hover` (`#0F3275`), `--color-accent` (`#2563EB` Electric Blue), `--color-accent-hover` (`#1D4ED8`), `--color-secondary` (`#6366F1` Soft Indigo).
+    - Surfaces & Backgrounds: `--color-background` (`#FFFFFF`), `--color-surface` (`#F8FAFC`), `--color-surface-blue` (`#EFF6FF`), `--color-surface-indigo` (`#EEF2FF`).
+    - Typography & Borders: `--color-heading` (`#101828`), `--color-text` (`#344054`), `--color-muted` (`#64748B`), `--color-border` (`#E2E8F0`), `--color-border-blue` (`#DBEAFE`).
+    - Status Tokens: Success (`#16A34A` / `#F0FDF4`), Warning (`#F59E0B` / `#FFFBEB`), Danger (`#DC2626` / `#FEF2F2`).
+- **Updated Surfaces & Components:**
+  - **Header & Navigation:** White translucent sticky top bar (`rgba(255, 255, 255, .96)`), Deep Royal Blue `@` mark and brand accent, `#101828` nav links with `#2563EB` hover/active states, Electric Blue primary CTA, and matching mobile drawer.
+  - **SaaS Homepage (`public/assets/css/home.css`):** Hero H1 in Deep Royal Blue `#123B8A` with restrained Soft Indigo/Electric Blue background glow; Clean White cards across alternating Pale Blue (`#EFF6FF`) and Soft Gray (`#F8FAFC`) section bands; alternating Electric Blue and Soft Indigo feature icon tiles; `#2563EB` interactive Showcase tabs; and a Deep Royal Blue-to-Electric Blue Final CTA band with white CTA contrast.
+  - **Footer:** Deep Royal Blue (`#123B8A`) footer background, white headings, Ice Blue (`#DBEAFE`) tagline, and accessible `#EFF6FF` navigation links highlighting cleanly in `#2563EB` on hover.
+  - **Auth, Dashboard, Discovery, Legal & Error Views (`main.css`, `discovery.css`, `admin.css`):** Clean White panels/cards over `#F8FAFC`, Electric Blue primary buttons and progress bars, Pale Blue / Royal Blue secondary buttons and active dashboard tabs, WCAG-accessible Success Green / Warning Amber / Danger Red moderation badges and alerts.
+  - **Public Profiles & Preserved Customisation:** Updated `.identity.theme-default` accent to `#2563EB` and ensured `.identity-card`, `.identity-avatar`, `.identity-badge`, `.social-chip`, and `.identity-link` consume `--p-*` variables cleanly so existing user-selectable presets (`clean`, `professional`, `creator`, `dark`) retain their intended look without breaking contrast.
+  - **Favicon (`public/assets/images/favicon.svg`):** Updated brand mark fill to a Deep Royal Blue (`#123B8A`) to Electric Blue (`#2563EB`) linear gradient.
+- **Verification & Deployment Notes:**
+  - Verified zero leftover legacy green hex codes across `public/`, `views/`, and `.aistudio/`, balanced CSS braces/syntax across all 4 stylesheets, computed WCAG contrast ratios (`10.40:1` hero H1, `5.17:1` primary CTA, `9.56:1` secondary CTA and footer links), and confirmed live HTTP responses on the Node preview server across 17 HTML, CSS, SVG, and error routes.
+  - No PHP controllers, database schemas, authentication logic, API routes, privacy controls, or user-customisation choices were altered. Note: `php`, `mysql`, headless Chromium, and `.git`/GitHub credentials are unavailable in this sandbox container, so visual inspection in a real browser and Git commit/push (`git commit` -> `git push`) should be run in the connected environment. On cPanel deployment, clear CDN/browser cache if needed (`th_asset()` handles automatic `filemtime` cache-busting on PHP routes).
 
