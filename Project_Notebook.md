@@ -22,10 +22,13 @@ Toyaab Account.
 - **Phase 8.2 (Trusted-service API security): IMPLEMENTED; deployment/provisioning pending**
 - **Phase 9.1 (Full Security Audit and Hardening): COMPLETE**
 - **Phase 10.1 (Public Profile SEO and Performance): COMPLETE**
-- Application audited and optimized for search engines, social link previews,
-  crawlers (`/robots.txt`, paginated `/sitemap.xml`), `404`/`410` status
-  handling, and low-bandwidth mobile performance. Local PHP/MySQL execution and
-  GitHub remote push remain pending due to container environment constraints.
+- **Phase 11.1 (Admin and Moderation System): COMPLETE**
+- Added secure role-protected administrator area (`/admin/*`), user/handle/
+  profile moderation, public abuse reporting (`/report`), DB-backed handle
+  reservations/protections, immutable audit logging (`admin_audit_logs`), CLI
+  role provisioning (`bin/admin-users.php`), and migration `008_admin_moderation.sql`.
+  Local PHP/MySQL execution and GitHub remote push remain pending due to
+  container environment constraints.
 
 ## Technology Stack
 
@@ -698,3 +701,58 @@ hashed credential import/rotation/revocation, shared quotas and redacted logs.
     caching in `public/.htaccess`.
 - **Database changes:** none (reuses existing `idx_profiles_visibility`,
   `idx_users_status`, `idx_users_deleted_at`, and `uq_users_username` indexes).
+
+## Phase 11.1 — Admin and Moderation System (2026-12-09)
+
+- **Status:** implemented locally; PHP lint/test execution, migration `008`
+  application on MySQL, and GitHub remote push pending an environment with
+  PHP/MySQL and GitHub credentials.
+- **Database (`database/migrations/008_admin_moderation.sql`, `database/schema.sql`, `public/downloads/toyaab_handle.sql`, `database/README.md`):**
+  - Added `users.role` (`user`/`moderator`/`admin`, default `user`) plus
+    `suspended_at`, `suspended_reason`, `suspended_by` columns.
+  - Added `profiles.moderation_status` (`approved`/`flagged`/`hidden`/`removed`,
+    default `approved`), `moderation_note`, `moderated_by`, `moderated_at`.
+  - Added `reserved_handles` (`handle`, `is_protected`, `reason`, `reserved_by`)
+    merged into `HandleService::th_reserved_handles()` and `handle_db_reserved_map()`.
+  - Added `reports` (`impersonation`, `spam`, `abusive_content`,
+    `inappropriate_profile`, `malicious_links` + `open`/`reviewing`/`resolved`/`dismissed`
+    workflow) and immutable `admin_audit_logs` (`admin_user_id`, `action`,
+    `target_type`, `target_id`, `target_identifier`, redacted JSON `details`,
+    `ip_address`).
+- **RBAC & Security (`includes/auth.php`, `includes/router.php`, `bin/admin-users.php`, `views/errors/403.php`, `views/layouts/header.php`):**
+  - Added `th_is_admin()`, `th_is_full_admin()`, and `th_require_admin()`.
+    Every `/admin*` GET and POST route verifies active eligible account status
+    plus `admin`/`moderator` role, emits `no-store`/`no-referrer`/`noindex`
+    headers, redirects guests to `/login`, and returns HTTP `403` (`403.php`)
+    for signed-in non-admin accounts. Full account deletion is restricted to
+    `admin` role (`th_require_admin(true)`).
+  - `/admin` header navigation is rendered only when `th_is_admin($thUser)` is
+    true; self-suspension and self-deletion are blocked.
+  - Added CLI-only `bin/admin-users.php` (`list`, `grant`, `revoke`) so no
+    default admin credentials or web backdoors exist.
+  - Added `/admin` and `/report` to `SeoController::seo_robots_txt()` Disallow list.
+- **Admin Features (`models/Admin.php`, `services/AdminService.php`, `controllers/AdminController.php`, `views/admin/*.php`, `public/assets/css/admin.css`):**
+  - **Users:** search by ID/name/email/handle + status/role filters, inspect
+    account details (`password_hash` never projected), suspend (revoking active
+    sessions & remember-me tokens), unsuspend, and soft-delete (full admins).
+  - **Handles:** search claimed and DB-reserved handles, inspect exact handle
+    ownership & protection status, reserve a handle, mark a handle as protected,
+    and release handles cleanly from user ownership or DB reservation.
+  - **Profiles:** search & filter by moderation status, inspect hidden/flagged
+    profiles inside admin, update moderation visibility (`hidden`/`removed`
+    profiles are excluded from public `/@username`, `/search`, sitemaps, and
+    `/api/v1/*`, and notify the owner on `/dashboard`), selectively clear
+    offending profile fields, delete avatar/cover images, and hide/show/delete
+    individual links.
+  - **Reports:** filterable moderation queue (`/admin/reports`), review screen
+    with direct report resolution and optional immediate flag/hide/suspend
+    enforcement action.
+  - **Audit Log:** searchable, paginated log viewer (`/admin/logs`) recording
+    all account, handle, profile, and report moderation mutations with redacted context.
+- **Public Reporting (`models/Report.php`, `services/ReportService.php`, `controllers/ReportController.php`, `views/report/form.php`, `views/profile/public.php`):**
+  - Added `GET /report`, `GET /@username/report`, and `POST /report`, plus a
+    subtle `Report profile` link in the public profile footer.
+  - Enforces CSRF validation, IP (`5/15m`) and per-target (`3/1h`) rate limits,
+    strict category enum validation, and neutral responses that never leak
+    private/pending/suspended profile existence.
+

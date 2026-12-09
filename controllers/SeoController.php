@@ -35,6 +35,8 @@ function seo_robots_txt(): void
     echo "User-agent: *\n"
         . "Allow: /\n"
         . "Disallow: /dashboard\n"
+        . "Disallow: /admin\n"
+        . "Disallow: /report\n"
         . "Disallow: /claim\n"
         . "Disallow: /login\n"
         . "Disallow: /register\n"

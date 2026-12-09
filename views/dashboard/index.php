@@ -12,6 +12,15 @@
 
     <?php require th_config('paths.views') . '/dashboard/partials/nav.php'; ?>
 
+    <?php if (!empty($profile['moderation_status']) && in_array($profile['moderation_status'], ['hidden', 'removed'], true)): ?>
+        <div class="alert alert-error">
+            Your public profile is currently hidden by moderation and is not visible to the public.
+            <?php if (!empty($profile['moderation_note'])): ?>
+                Note: <?= e((string) $profile['moderation_note']) ?>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
     <?php require th_config('paths.views') . '/dashboard/partials/handle-card.php'; ?>
 
     <section class="dash-card">

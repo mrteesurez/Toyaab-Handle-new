@@ -118,5 +118,7 @@
 
     <p class="identity-footer muted">
         <a href="/">Create your own Toyaab Handle</a>
+        <span aria-hidden="true">&middot;</span>
+        <a href="/report?handle=<?= rawurlencode(strtolower((string) $view['handle'])) ?>">Report profile</a>
     </p>
 </section>

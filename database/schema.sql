@@ -1,5 +1,5 @@
 -- =====================================================================
---  Toyaab Handle - full database schema (Phase 8.2)
+--  Toyaab Handle - full database schema (Phase 11.1)
 --  MySQL 5.7+ / MariaDB 10.3+  |  InnoDB  |  utf8mb4_unicode_ci
 --
 --  Import in cPanel:  phpMyAdmin > select database > Import > this file.
@@ -17,6 +17,9 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `admin_audit_logs`;
+DROP TABLE IF EXISTS `reports`;
+DROP TABLE IF EXISTS `reserved_handles`;
 DROP TABLE IF EXISTS `rate_limits`;
 DROP TABLE IF EXISTS `api_request_logs`;
 DROP TABLE IF EXISTS `api_rate_windows`;
@@ -45,10 +48,14 @@ CREATE TABLE `users` (
     `username_claimed_at` DATETIME      NULL DEFAULT NULL COMMENT 'when the handle was claimed',
     `password_hash`     VARCHAR(255)    NOT NULL COMMENT 'password_hash() output only',
     `status`            ENUM('pending','active','suspended','deactivated') NOT NULL DEFAULT 'pending',
+    `role`              ENUM('user','moderator','admin') NOT NULL DEFAULT 'user',
     `email_verified_at` DATETIME        NULL DEFAULT NULL,
     `terms_accepted_at` DATETIME        NULL DEFAULT NULL,
     `last_login_at`     DATETIME        NULL DEFAULT NULL,
     `last_login_ip`     VARBINARY(16)   NULL DEFAULT NULL,
+    `suspended_at`      DATETIME        NULL DEFAULT NULL,
+    `suspended_reason`  VARCHAR(255)    NULL DEFAULT NULL,
+    `suspended_by`      BIGINT UNSIGNED NULL DEFAULT NULL,
     `deleted_at`        DATETIME        NULL DEFAULT NULL COMMENT 'soft deletion',
     `created_at`        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at`        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -56,6 +63,7 @@ CREATE TABLE `users` (
     UNIQUE KEY `uq_users_username` (`username`),
     UNIQUE KEY `uq_users_email` (`email`),
     KEY `idx_users_status` (`status`),
+    KEY `idx_users_role` (`role`),
     KEY `idx_users_deleted_at` (`deleted_at`),
     KEY `idx_users_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -89,6 +97,10 @@ CREATE TABLE `profiles` (
     `card_style`     VARCHAR(20)     NOT NULL DEFAULT 'flat'    COMMENT 'preset key: flat, outline, elevated',
     `visibility`     ENUM('public','unlisted','private') NOT NULL DEFAULT 'public',
     `is_indexable`   TINYINT(1)      NOT NULL DEFAULT 1 COMMENT 'future Toyaab Search opt-in',
+    `moderation_status` ENUM('approved','flagged','hidden','removed') NOT NULL DEFAULT 'approved',
+    `moderation_note` VARCHAR(500)   NULL DEFAULT NULL,
+    `moderated_by`   BIGINT UNSIGNED NULL DEFAULT NULL,
+    `moderated_at`   DATETIME        NULL DEFAULT NULL,
     `search_synced_at` DATETIME      NULL DEFAULT NULL COMMENT 'future Toyaab Search integration',
     `view_count`     BIGINT UNSIGNED NOT NULL DEFAULT 0,
     `completion_percent` TINYINT UNSIGNED NOT NULL DEFAULT 0,
@@ -97,8 +109,11 @@ CREATE TABLE `profiles` (
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_profiles_user` (`user_id`),
     KEY `idx_profiles_visibility` (`visibility`, `is_indexable`),
+    KEY `idx_profiles_moderation` (`moderation_status`),
     CONSTRAINT `fk_profiles_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-        ON DELETE CASCADE ON UPDATE CASCADE
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_profiles_moderated_by` FOREIGN KEY (`moderated_by`) REFERENCES `users` (`id`)
+        ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
@@ -281,4 +296,68 @@ CREATE TABLE `rate_limits` (
     `updated_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`bucket_key`),
     KEY `idx_rate_limits_window` (`window_start`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Phase 11.1: admin handle holds/protections, abuse reports and audit log.
+CREATE TABLE `reserved_handles` (
+    `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `handle`       VARCHAR(30)     NOT NULL COMMENT 'always stored lowercase',
+    `is_protected` TINYINT(1)      NOT NULL DEFAULT 1 COMMENT '1 = protected brand/platform handle, 0 = admin-reserved hold',
+    `reason`       VARCHAR(255)    NULL DEFAULT NULL,
+    `reserved_by`  BIGINT UNSIGNED NULL DEFAULT NULL,
+    `created_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_reserved_handle` (`handle`),
+    KEY `idx_reserved_protected` (`is_protected`),
+    CONSTRAINT `fk_reserved_by` FOREIGN KEY (`reserved_by`) REFERENCES `users` (`id`)
+        ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `reports` (
+    `id`                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `reported_user_id`    BIGINT UNSIGNED NULL DEFAULT NULL,
+    `reported_profile_id` BIGINT UNSIGNED NULL DEFAULT NULL,
+    `reported_handle`     VARCHAR(30)     NOT NULL COMMENT 'lowercase handle submitted in report',
+    `reporter_user_id`    BIGINT UNSIGNED NULL DEFAULT NULL,
+    `reporter_ip`         VARBINARY(16)   NULL DEFAULT NULL,
+    `category`            ENUM('impersonation','spam','abusive_content','inappropriate_profile','malicious_links') NOT NULL,
+    `description`         TEXT            NULL DEFAULT NULL,
+    `status`              ENUM('open','reviewing','resolved','dismissed') NOT NULL DEFAULT 'open',
+    `resolution_note`     VARCHAR(500)    NULL DEFAULT NULL,
+    `reviewed_by`         BIGINT UNSIGNED NULL DEFAULT NULL,
+    `reviewed_at`         DATETIME        NULL DEFAULT NULL,
+    `created_at`          DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`          DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_reports_status_created` (`status`, `created_at`),
+    KEY `idx_reports_profile_status` (`reported_profile_id`, `status`),
+    KEY `idx_reports_handle` (`reported_handle`),
+    CONSTRAINT `fk_reports_reported_user` FOREIGN KEY (`reported_user_id`) REFERENCES `users` (`id`)
+        ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT `fk_reports_reported_profile` FOREIGN KEY (`reported_profile_id`) REFERENCES `profiles` (`id`)
+        ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT `fk_reports_reporter_user` FOREIGN KEY (`reporter_user_id`) REFERENCES `users` (`id`)
+        ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT `fk_reports_reviewed_by` FOREIGN KEY (`reviewed_by`) REFERENCES `users` (`id`)
+        ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `admin_audit_logs` (
+    `id`                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `admin_user_id`     BIGINT UNSIGNED NULL DEFAULT NULL,
+    `action`            VARCHAR(80)     NOT NULL,
+    `target_type`       VARCHAR(40)     NOT NULL COMMENT 'user, handle, profile, report, system',
+    `target_id`         BIGINT UNSIGNED NULL DEFAULT NULL,
+    `target_identifier` VARCHAR(190)    NULL DEFAULT NULL,
+    `details`           TEXT            NULL DEFAULT NULL COMMENT 'redacted JSON context',
+    `ip_address`        VARBINARY(16)   NULL DEFAULT NULL,
+    `created_at`        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_audit_admin_created` (`admin_user_id`, `created_at`),
+    KEY `idx_audit_target` (`target_type`, `target_id`),
+    KEY `idx_audit_created` (`created_at`),
+    CONSTRAINT `fk_audit_admin` FOREIGN KEY (`admin_user_id`) REFERENCES `users` (`id`)
+        ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -132,6 +132,53 @@ function th_require_guest(): void
     }
 }
 
+/** True when the user is active/eligible and holds an admin or moderator role. */
+function th_is_admin(?array $user = null): bool
+{
+    $user ??= th_auth_user();
+    if ($user === null || !th_user_is_auth_eligible($user)) {
+        return false;
+    }
+
+    $role = strtolower((string) ($user['role'] ?? 'user'));
+
+    return in_array($role, ['admin', 'moderator'], true);
+}
+
+/** True when the user holds the full administrator role. */
+function th_is_full_admin(?array $user = null): bool
+{
+    $user ??= th_auth_user();
+    if ($user === null || !th_user_is_auth_eligible($user)) {
+        return false;
+    }
+
+    return strtolower((string) ($user['role'] ?? 'user')) === 'admin';
+}
+
+/**
+ * Guard for administrator routes.
+ * Guests are sent to /login; signed-in non-admin users receive HTTP 403.
+ */
+function th_require_admin(bool $requireFullAdmin = false): array
+{
+    th_no_store_headers(true);
+
+    $user = th_auth_user();
+    if ($user === null) {
+        th_flash('error', 'Please sign in to continue.');
+        th_redirect('/login');
+    }
+
+    $authorized = $requireFullAdmin ? th_is_full_admin($user) : th_is_admin($user);
+    if (!$authorized) {
+        th_forbidden();
+        exit;
+    }
+
+    return $user;
+}
+
 /** Map POST-only paths to a safe GET screen when CSRF/POST validation redirects. */
 function th_csrf_redirect_target(?string $fallback = null): string
 {
@@ -149,6 +196,17 @@ function th_csrf_redirect_target(?string $fallback = null): string
         '/dashboard/links/delete'         => '/dashboard/links',
         '/dashboard/links/toggle'         => '/dashboard/links',
         '/dashboard/links/move'           => '/dashboard/links',
+        '/admin/users/suspend'            => '/admin/users',
+        '/admin/users/unsuspend'          => '/admin/users',
+        '/admin/users/delete'             => '/admin/users',
+        '/admin/handles/reserve'          => '/admin/handles',
+        '/admin/handles/release'          => '/admin/handles',
+        '/admin/handles/protect'          => '/admin/handles',
+        '/admin/profiles/moderate'        => '/admin/profiles',
+        '/admin/profiles/clear-field'     => '/admin/profiles',
+        '/admin/profiles/remove-media'    => '/admin/profiles',
+        '/admin/profiles/link-action'     => '/admin/profiles',
+        '/admin/reports/update'           => '/admin/reports',
     ];
 
     return $map[$path] ?? $path;

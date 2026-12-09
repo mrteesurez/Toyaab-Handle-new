@@ -315,6 +315,7 @@ function profile_public_by_username(string $username): ?array
           WHERE u.username = ?
             AND u.deleted_at IS NULL
             AND u.status = 'active'
+            AND p.moderation_status NOT IN ('hidden', 'removed')
           LIMIT 1",
         [strtolower(trim($username))]
     );
@@ -362,6 +363,7 @@ function profile_lookup_public_or_gone(string $username): array
                 p.card_style,
                 p.visibility,
                 p.is_indexable,
+                p.moderation_status,
                 GREATEST(u.updated_at, p.updated_at) AS profile_updated_at
            FROM users u
            LEFT JOIN profiles p ON p.user_id = u.id
@@ -380,7 +382,11 @@ function profile_lookup_public_or_gone(string $username): array
         return ['state' => $visibility === 'private' ? 'not_found' : 'gone', 'record' => null];
     }
 
-    if ($row['status'] !== 'active' || empty($row['id']) || $visibility === 'private') {
+    $modStatus = (string) ($row['moderation_status'] ?? 'approved');
+    if ($row['status'] !== 'active'
+        || empty($row['id'])
+        || $visibility === 'private'
+        || in_array($modStatus, ['hidden', 'removed'], true)) {
         return ['state' => 'not_found', 'record' => null];
     }
 
@@ -403,7 +409,8 @@ function profile_sitemap_count(array $excludedHandles = []): int
             AND u.username IS NOT NULL
             AND u.username <> ''
             AND p.visibility = 'public'
-            AND p.is_indexable = 1" . $excludedSql,
+            AND p.is_indexable = 1
+            AND p.moderation_status NOT IN ('hidden', 'removed')" . $excludedSql,
         $excludedHandles
     );
 
@@ -429,7 +436,8 @@ function profile_sitemap_page(int $limit, int $offset, array $excludedHandles = 
             AND u.username IS NOT NULL
             AND u.username <> ''
             AND p.visibility = 'public'
-            AND p.is_indexable = 1" . $excludedSql . "
+            AND p.is_indexable = 1
+            AND p.moderation_status NOT IN ('hidden', 'removed')" . $excludedSql . "
           ORDER BY u.id ASC
           LIMIT {$limit} OFFSET {$offset}",
         $excludedHandles

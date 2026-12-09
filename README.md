@@ -46,7 +46,7 @@ A handle such as `@toheeb` represents a person:
 | Versioned trusted-service API | Phase 8.2 - implemented; deployment/provisioning pending |
 | Security, privacy, abuse protection | Phase 9.1 - done (full security audit & hardening) |
 | SEO, performance, production optimization | Phase 10.1 - done (public profile SEO & performance) |
-| Admin dashboard and moderation | Phase 11 - planned |
+| Admin dashboard and moderation | Phase 11.1 - done (admin RBAC, moderation, reporting, audit log) |
 | Final production audit and deployment | Phase 12 - planned |
 
 ## Technology stack
@@ -133,6 +133,8 @@ Open <http://localhost:8000>. Useful routes:
 - `/dashboard/profile`, `/dashboard/handle`, `/dashboard/account` dashboard sections
 - `/api/handle/check?username=toheeb` JSON availability check
 - `/@yourname` public profile page (canonical URL, Open Graph, Twitter/X, JSON-LD, 404/410)
+- `/report` public reporting form for impersonation, spam, abuse, inappropriate content, or malicious links
+- `/admin` role-protected administration & moderation area (`/admin/users`, `/admin/handles`, `/admin/profiles`, `/admin/reports`, `/admin/logs`)
 - `/robots.txt`, `/sitemap.xml`, `/sitemap-static.xml`, `/sitemap-profiles-1.xml` crawler & XML sitemap endpoints
 - `/dashboard/links` add, edit, reorder, hide and delete profile links
 - `/health` JSON health check (database reachability; debug fields gated)
@@ -146,14 +148,16 @@ Phase 2 requires MySQL. The fastest path on cPanel:
    `public/downloads/toyaab_handle.sql`. That single file creates every table
    and is also downloadable from the running site at `/downloads/toyaab_handle.sql`.
 3. Fill the `DB_*` values in `.env`.
+4. To grant administrator access to an account safely after registering, run via CLI:
+   `php bin/admin-users.php grant <email-or-@handle> admin`
 
 Working locally you can instead run `database/schema.sql` followed by the files
 in `database/migrations/` only if upgrading an older installation. A fresh
-`schema.sql` or `toyaab_handle.sql` import already includes migrations 001–007:
+`schema.sql` or `toyaab_handle.sql` import already includes migrations 001–008:
 do not run them again on a fresh import. Existing installations apply only
 the migrations missing from their current version, in numeric order.
-**Phase 8.2 adds migration 006; Phase 9.1 adds migration 007.** Fresh
-schema imports now include 001–007; existing Phase 8 sites apply only 007.
+**Phase 8.2 adds migration 006; Phase 9.1 adds migration 007; Phase 11.1 adds migration 008.**
+Fresh schema imports now include 001–008; existing Phase 9/10 sites apply only `008_admin_moderation.sql`.
 Never reimport the fresh schema over
 an existing production database: it contains destructive DROP statements.
 
@@ -161,15 +165,18 @@ an existing production database: it contains destructive DROP statements.
 
 | Table | Purpose |
 | --- | --- |
-| `users` | account, unique email, unique lowercase handle (nullable until claimed, with `username_claimed_at`), password hash, status |
-| `profiles` | display name, bio, avatar, location, professional info (1:1 with user) |
+| `users` | account, unique email, unique lowercase handle (nullable until claimed, with `username_claimed_at`), password hash, status, role (`user`/`moderator`/`admin`), suspension metadata |
+| `profiles` | display name, bio, avatar, location, professional info, moderation status (`approved`/`flagged`/`hidden`/`removed`) and notes (1:1 with user) |
 | `profile_links` | ordered custom/social links per profile |
 | `user_badges` | verification and other badges |
+| `reserved_handles` | admin-managed reserved and protected handles enforced alongside `config/reserved_handles.php` |
+| `reports` | abuse, impersonation, spam, inappropriate profile, and malicious link reports with moderation workflow |
+| `admin_audit_logs` | immutable redacted audit trail of administrative actions |
 | `email_verification_tokens` | hashed, single-use, expiring verification tokens |
 | `password_reset_tokens` | hashed, single-use, expiring reset tokens |
 | `remember_tokens` | hashed "remember me" selectors |
 | `login_attempts` | failed login records used for rate limiting/lockout |
-| `rate_limits` | SHA-256 keyed fixed-window buckets for public/auth/API edge rate limits |
+| `rate_limits` | SHA-256 keyed fixed-window buckets for public/auth/API/report edge rate limits |
 
 ## Configuration and environment variables
 
@@ -294,6 +301,20 @@ update `README.md` and `Project_Notebook.md` -> small, clear commit -> push ->
 verify the push.
 
 ## Current project status
+
+**Phase 11.1 complete — admin dashboard, moderation, and reporting**: added
+role-protected administrator area (`/admin`) with `th_require_admin()` RBAC
+(`admin` / `moderator` roles, HTTP 403 for unauthorized signed-in accounts,
+CLI-only role provisioning via `bin/admin-users.php`), user search/inspect/
+suspend/unsuspend/soft-delete with session invalidation, handle search/
+ownership lookup/reserve/release/protect (`reserved_handles` table merged into
+`HandleService`), profile moderation (`approved`/`flagged`/`hidden`/`removed`,
+field clearing, image deletion, and link moderation enforced across public
+profiles, search, sitemaps, and `/api/v1/*`), public abuse reporting at
+`/report` (impersonation, spam, abusive content, inappropriate profile,
+malicious links) with CSRF + IP/target rate limiting, immutable
+`admin_audit_logs`, mobile-first responsive admin UI (`admin.css`), and
+migration `008_admin_moderation.sql`.
 
 **Phase 10.1 complete — public profile SEO and performance**: added per-profile
 canonical URLs (`https://handle.toyaab.com/@handle`), `<title>`, meta

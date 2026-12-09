@@ -40,6 +40,9 @@
 <?php if (!empty($discovery_styles)): ?>
     <link rel="stylesheet" href="<?= e(th_asset('/assets/css/discovery.css')) ?>">
 <?php endif; ?>
+<?php if (!empty($admin_styles)): ?>
+    <link rel="stylesheet" href="<?= e(th_asset('/assets/css/admin.css')) ?>">
+<?php endif; ?>
 </head>
 <body>
 <header class="site-header">
@@ -56,6 +59,9 @@
                 <a href="/claim">Claim your handle</a>
             <?php endif; ?>
             <a href="/dashboard">Dashboard</a>
+            <?php if (function_exists('th_is_admin') && th_is_admin($thUser)): ?>
+                <a href="/admin">Admin</a>
+            <?php endif; ?>
             <form class="nav-form" method="post" action="/logout">
                 <?= th_csrf_field() ?>
                 <button class="btn" type="submit">Sign out</button>

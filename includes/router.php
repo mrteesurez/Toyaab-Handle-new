@@ -77,3 +77,17 @@ function th_gone(): void
         'robots'      => 'noindex, nofollow',
     ]);
 }
+
+function th_forbidden(): void
+{
+    http_response_code(403);
+    if (!headers_sent()) {
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('X-Robots-Tag: noindex, nofollow');
+    }
+    th_view('errors/403', [
+        'title'       => 'Access denied - Toyaab Handle',
+        'description' => 'You do not have permission to view this page.',
+        'robots'      => 'noindex, nofollow',
+    ]);
+}

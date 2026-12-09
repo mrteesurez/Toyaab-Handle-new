@@ -39,6 +39,8 @@ require_once TH_ROOT . '/controllers/HandleController.php';
 require_once TH_ROOT . '/controllers/MediaController.php';
 require_once TH_ROOT . '/controllers/DiscoveryController.php';
 require_once TH_ROOT . '/controllers/SeoController.php';
+require_once TH_ROOT . '/controllers/ReportController.php';
+require_once TH_ROOT . '/controllers/AdminController.php';
 
 th_security_headers();
 
@@ -96,6 +98,33 @@ th_post('/dashboard/links/move', 'dashboard_link_move');
 // Profile customization (Phase 6.2).
 th_get('/dashboard/customize', 'dashboard_customize');
 th_post('/dashboard/customize', 'dashboard_customize_update');
+
+// Public reporting (Phase 11.1).
+th_get('/report', 'report_form');
+th_get('/@([A-Za-z0-9_]{3,30})/report', 'report_form');
+th_post('/report', 'report_submit_post');
+
+// Administrator & moderation area (Phase 11.1).
+th_get('/admin', 'admin_dashboard');
+th_get('/admin/users', 'admin_users');
+th_get('/admin/users/view', 'admin_user_view');
+th_post('/admin/users/suspend', 'admin_user_suspend_post');
+th_post('/admin/users/unsuspend', 'admin_user_unsuspend_post');
+th_post('/admin/users/delete', 'admin_user_delete_post');
+th_get('/admin/handles', 'admin_handles');
+th_post('/admin/handles/reserve', 'admin_handle_reserve_post');
+th_post('/admin/handles/protect', 'admin_handle_protect_post');
+th_post('/admin/handles/release', 'admin_handle_release_post');
+th_get('/admin/profiles', 'admin_profiles');
+th_get('/admin/profiles/view', 'admin_profile_view');
+th_post('/admin/profiles/moderate', 'admin_profile_moderate_post');
+th_post('/admin/profiles/clear-field', 'admin_profile_clear_field_post');
+th_post('/admin/profiles/remove-media', 'admin_profile_remove_media_post');
+th_post('/admin/profiles/link-action', 'admin_profile_link_action_post');
+th_get('/admin/reports', 'admin_reports');
+th_get('/admin/reports/view', 'admin_report_view');
+th_post('/admin/reports/update', 'admin_report_update_post');
+th_get('/admin/logs', 'admin_logs');
 
 // Uploaded images live outside the web root and are streamed from here.
 th_get('/media/(avatars|covers)/([A-Za-z0-9_]+\\.(?:jpg|jpeg|png|gif|webp))', 'media_show');
