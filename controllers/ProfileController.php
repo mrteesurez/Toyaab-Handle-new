@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 require_once TH_ROOT . '/services/HandleService.php';
 require_once TH_ROOT . '/services/ProfileService.php';
+require_once TH_ROOT . '/services/AnalyticsService.php';
 
 function profile_show(string $username): void
 {
@@ -59,6 +60,12 @@ function profile_show(string $username): void
         if (th_public_cache_headers(300, $etag, $lastMod !== false ? $lastMod : null)) {
             return;
         }
+    }
+
+    try {
+        analytics_record_profile_view($record);
+    } catch (Throwable $e) {
+        // Analytics storage outages or pending migrations must never block public profile views.
     }
 
     th_view('profile/public', [

@@ -7,7 +7,8 @@
 ?>
 <?php /* Phase 6.2: preset keys only, mapped to predefined classes server-side. */ ?>
 <section class="identity <?= e($view['style_class'] ?? 'theme-default') ?>"
-         aria-label="Profile of <?= e($view['display_name']) ?>">
+         aria-label="Profile of <?= e($view['display_name']) ?>"
+         data-track-handle="<?= e(strtolower((string) $view['handle'])) ?>">
 
     <div class="identity-cover<?= $view['cover_url'] === null ? ' is-empty' : '' ?>">
         <?php if ($view['cover_url'] !== null): ?>
@@ -89,7 +90,9 @@
                 <?php foreach ($social as $link): ?>
                     <li>
                         <a class="social-chip social-<?= e($link['platform']) ?>"
-                           href="<?= e($link['url']) ?>" rel="noopener me" target="_blank">
+                           href="<?= e($link['url']) ?>"
+                           rel="noopener me"
+                           target="_blank"<?= !empty($link['id']) ? ' data-track-link="' . (int) $link['id'] . '"' : '' ?>>
                             <?= e($link['label']) ?>
                         </a>
                     </li>
@@ -101,7 +104,10 @@
     <?php if ($custom !== []): ?>
         <div class="identity-links">
             <?php foreach ($custom as $link): ?>
-                <a class="identity-link" href="<?= e($link['url']) ?>" rel="noopener nofollow" target="_blank">
+                <a class="identity-link"
+                   href="<?= e($link['url']) ?>"
+                   rel="noopener nofollow"
+                   target="_blank"<?= !empty($link['id']) ? ' data-track-link="' . (int) $link['id'] . '"' : '' ?>>
                     <span class="identity-link-glyph" aria-hidden="true"><?= $link['glyph'] ?></span>
                     <span class="identity-link-label"><?= e($link['label']) ?></span>
                     <span class="identity-link-host"><?= e($link['host']) ?></span>

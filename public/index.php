@@ -26,7 +26,10 @@ $isSeoRoute = in_array($apiPath, ['/robots.txt', '/sitemap.xml', '/sitemap-stati
 $isPublicReadRoute = in_array($apiPath, ['/', '/pricing', '/privacy', '/terms', '/contact'], true)
     || preg_match('#^/@[A-Za-z0-9_]{3,30}$#', $apiPath) === 1;
 $isWebhookPost = $reqMethod === 'POST'
-    && preg_match('#^/api/webhooks/payment/(paystack|flutterwave|stripe)$#', $apiPath) === 1;
+    && (
+        preg_match('#^/api/webhooks/payment/(paystack|flutterwave|stripe)$#', $apiPath) === 1
+        || ($apiPath === '/api/analytics/click' && empty($_COOKIE['toyaab_handle_session']) && empty($_COOKIE['th_remember']))
+    );
 $hasAuthCookie = !empty($_COOKIE['toyaab_handle_session']) || !empty($_COOKIE['th_remember']);
 if ($isWebhookPost || ($reqMethod === 'GET' && ($isSeoRoute || ($isPublicReadRoute && !$hasAuthCookie)))) {
     define('TH_STATELESS_REQUEST', true);
@@ -37,6 +40,7 @@ require_once TH_ROOT . '/includes/auth.php';
 require_once TH_ROOT . '/controllers/HomeController.php';
 require_once TH_ROOT . '/controllers/AuthController.php';
 require_once TH_ROOT . '/controllers/DashboardController.php';
+require_once TH_ROOT . '/controllers/AnalyticsController.php';
 require_once TH_ROOT . '/controllers/SubscriptionController.php';
 require_once TH_ROOT . '/controllers/ProfileController.php';
 require_once TH_ROOT . '/controllers/HandleController.php';
@@ -106,6 +110,10 @@ th_post('/dashboard/links/move', 'dashboard_link_move');
 // Profile customization (Phase 6.2).
 th_get('/dashboard/customize', 'dashboard_customize');
 th_post('/dashboard/customize', 'dashboard_customize_update');
+
+// Analytics (Phase 14.1).
+th_get('/dashboard/analytics', 'analytics_dashboard');
+th_post('/api/analytics/click', 'analytics_click_api');
 
 // Subscription & Billing (Phase 13).
 th_get('/dashboard/subscription', 'subscription_dashboard');

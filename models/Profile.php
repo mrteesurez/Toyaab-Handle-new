@@ -261,7 +261,7 @@ function profile_link_delete(int $profileId, string $platform): void
 function profile_visible_links(int $profileId): array
 {
     return th_fetch_all(
-        'SELECT label, url, icon, is_social
+        'SELECT id, label, url, icon, is_social
            FROM profile_links
           WHERE profile_id = ? AND (is_social = 1 OR is_visible = 1)
           ORDER BY is_social ASC, position ASC, id ASC',

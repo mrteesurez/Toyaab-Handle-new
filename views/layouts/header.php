@@ -56,6 +56,9 @@ $hasHandle = $thUser !== null && !empty($thUser['username']);
 <?php if (!empty($pricing_styles)): ?>
     <link rel="stylesheet" href="<?= e(th_asset('/assets/css/pricing.css')) ?>">
 <?php endif; ?>
+<?php if (!empty($analytics_styles)): ?>
+    <link rel="stylesheet" href="<?= e(th_asset('/assets/css/analytics.css')) ?>">
+<?php endif; ?>
 </head>
 <body<?= $isHome ? ' class="page-home"' : '' ?>>
 <a class="skip-link" href="#main-content">Skip to content</a>

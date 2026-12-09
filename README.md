@@ -50,6 +50,7 @@ A handle such as `@toheeb` represents a person:
 | Professional SaaS homepage redesign | Phase 12 - done (SaaS landing page, mobile navigation, FAQ, legal/support pages) |
 | Official brand colour system redesign | Phase 12.2 - done (Deep Royal Blue, Electric Blue, Soft Indigo & Clean White palette) |
 | Pricing, subscription plans & monetization | Phase 13 - done (Personal, Pro & Business USD plans, entitlement guards, `/pricing`, `/dashboard/subscription`, gateway abstraction, `/admin/subscriptions`) |
+| Privacy-conscious profile visitor analytics | Phase 14.1 - done (`advanced_analytics` unlocked on Pro & Business, `/dashboard/analytics`, `/api/analytics/click`, zero cookies/IP logs) |
 | Production launch & live gateway activation | Production - planned |
 
 ## Technology stack
@@ -69,8 +70,8 @@ A handle such as `@toheeb` represents a person:
 │   ├── index.php           # front controller: boots app, registers routes
 │   ├── .htaccess           # pretty-URL rewrite into index.php
 │   └── assets/
-│       ├── css/main.css, home.css, pricing.css, discovery.css, admin.css
-│       ├── js/main.js, home.js, pricing.js
+│       ├── css/main.css, home.css, pricing.css, analytics.css, discovery.css, admin.css
+│       ├── js/main.js, home.js, pricing.js, analytics.js
 │       └── images/
 ├── config/
 │   └── config.php          # config loader (reads .env / server environment)
@@ -140,6 +141,8 @@ Open <http://localhost:8000>. Useful routes:
 - `/dashboard` authenticated area (redirects to `/login` when signed out)
 - `/claim` claim your unique handle (authenticated)
 - `/dashboard/profile`, `/dashboard/handle`, `/dashboard/account` dashboard sections
+- `/dashboard/analytics` privacy-first profile visitor analytics & link click insights (`Pro` & `Business`; upgrade notice for `Personal`)
+- `/api/analytics/click` lightweight same-origin `POST` beacon recording public profile link clicks by `link_id`
 - `/dashboard/subscription` subscription status, usage allowances, plan options, payment history, and billing activity
 - `/dashboard/subscription/checkout`, `/dashboard/subscription/callback`, `/dashboard/subscription/cancel` checkout & cancellation lifecycle routes
 - `/api/webhooks/payment/{gateway}` signature-verified webhook receivers (`paystack`, `flutterwave`, `stripe`)
@@ -165,11 +168,11 @@ Phase 2 requires MySQL. The fastest path on cPanel:
 
 Working locally you can instead run `database/schema.sql` followed by the files
 in `database/migrations/` only if upgrading an older installation. A fresh
-`schema.sql` or `toyaab_handle.sql` import already includes migrations 001–009:
+`schema.sql` or `toyaab_handle.sql` import already includes migrations 001–010:
 do not run them again on a fresh import. Existing installations apply only
 the migrations missing from their current version, in numeric order.
-**Phase 8.2 adds migration 006; Phase 9.1 adds migration 007; Phase 11.1 adds migration 008; Phase 13 adds migration 009.**
-Fresh schema imports now include 001–009; existing Phase 11/12 sites apply only `009_monetization_subscriptions.sql`.
+**Phase 8.2 adds migration 006; Phase 9.1 adds migration 007; Phase 11.1 adds migration 008; Phase 13 adds migration 009; Phase 14.1 adds migration 010.**
+Fresh schema imports now include 001–010; existing Phase 13 sites apply only `010_profile_analytics.sql`.
 Never reimport the fresh schema over
 an existing production database: it contains destructive DROP statements.
 
@@ -182,11 +185,17 @@ an existing production database: it contains destructive DROP statements.
 | `profile_links` | ordered custom/social links per profile |
 | `user_badges` | verification and other badges |
 | `plans` | subscription tier catalog (`personal`, `pro`, `business`) and USD monthly/annual pricing |
-| `plan_features` | central feature entitlement registry (`available_today` vs `planned` capability flags) |
+| `plan_features` | central feature entitlement registry (`implemented` vs `planned` capability flags) |
 | `plan_feature_limits` | per-plan boolean access (`is_enabled`) and numeric caps (`limit_value`, e.g., links, storage MB, profiles) |
 | `subscriptions` | user plan assignments, billing cycle, status (`active`, `trialing`, `past_due`, `cancelled`, `expired`, `suspended`), period bounds, cancellation flags |
 | `payments` | gateway payment transaction records with unique gateway reference enforcement and USD/cents amount validation |
 | `subscription_events` | auditable subscription lifecycle and idempotent gateway webhook history |
+| `analytics_salts` | daily rotating cryptographic salts used to derive one-day pseudonymous visitor hashes (pruned after 90 days) |
+| `analytics_events` | short-lived deduplication log for 15-minute view cooldowns and 5-second click cooldowns (zero raw IPs, zero user-agents, pruned after 90 days) |
+| `analytics_daily_visitors` | daily `(profile_id, visit_date, visitor_hash)` set supporting approximate daily unique visitor counts (pruned after 90 days) |
+| `analytics_daily_stats` | compact daily UTC aggregates (`views_count`, `unique_visitors`, `link_clicks_count`) kept for long-term dashboard reporting |
+| `analytics_daily_dimensions` | daily aggregated counts for broad `source` (`direct`/`search`/`social`/`external`/`other`) and `device` (`mobile`/`desktop`/`tablet`/`unknown`) buckets |
+| `analytics_daily_link_stats` | daily click counts keyed strictly to `profile_links.id` |
 | `reserved_handles` | admin-managed reserved and protected handles enforced alongside `config/reserved_handles.php` |
 | `reports` | abuse, impersonation, spam, inappropriate profile, and malicious link reports with moderation workflow |
 | `admin_audit_logs` | immutable redacted audit trail of administrative actions |
@@ -323,6 +332,25 @@ update `README.md` and `Project_Notebook.md` -> small, clear commit -> push ->
 verify the push.
 
 ## Current project status
+
+**Phase 14.1 complete — privacy-conscious profile visitor analytics**:
+unlocked the Phase 13 `advanced_analytics` entitlement for **Pro** and
+**Business** subscribers (`database/migrations/010_profile_analytics.sql`,
+`models/Analytics.php`, `services/AnalyticsService.php`,
+`controllers/AnalyticsController.php`, `views/dashboard/analytics.php`,
+`public/assets/css/analytics.css`, `public/assets/js/analytics.js`). Tracks
+genuine public profile views (`today`, `7d`, `30d`, `90d`, custom UTC dates,
+all-time totals), daily rotating pseudonymous unique-visitor estimates (zero
+cookies, zero plain IP logs, zero raw User-Agent strings or full referrer URLs),
+aggregated traffic source categories (`direct`, `search`, `social`, `external`,
+`other`), device classes (`mobile`, `desktop`, `tablet`, `unknown`), and link
+click attribution via `POST /api/analytics/click` (`link_id`). Excludes profile
+owners, signed-in admins, bots/crawlers, prefetches, private/hidden profiles,
+and 15-minute refresh loops; automatically prunes raw event/visitor hashes
+after 90 days while retaining compact daily summaries; omits geographic lookups.
+Personal (Free) accounts see an upgrade prompt without any fabricated data. Run
+`APP_ENV=test DB_NAME=toyaab_handle_test php tests/analytics.test.php` in a PHP
+8.1+ + MySQL test environment after applying migration `010`.
 
 **Phase 13 complete — pricing, subscription plans, and monetization foundation**:
 introduced the three official USD subscription tiers (**Personal** Free `$0`,

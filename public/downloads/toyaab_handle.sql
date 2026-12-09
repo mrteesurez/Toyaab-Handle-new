@@ -1,5 +1,5 @@
 -- =====================================================================
---  Toyaab Handle - full database schema (Phase 13)
+--  Toyaab Handle - full database schema (Phase 14.1)
 --  MySQL 5.7+ / MariaDB 10.3+  |  InnoDB  |  utf8mb4_unicode_ci
 --
 --  Import in cPanel:  phpMyAdmin > select database > Import > this file.
@@ -17,6 +17,12 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `analytics_daily_link_stats`;
+DROP TABLE IF EXISTS `analytics_daily_dimensions`;
+DROP TABLE IF EXISTS `analytics_daily_stats`;
+DROP TABLE IF EXISTS `analytics_daily_visitors`;
+DROP TABLE IF EXISTS `analytics_events`;
+DROP TABLE IF EXISTS `analytics_salts`;
 DROP TABLE IF EXISTS `subscription_events`;
 DROP TABLE IF EXISTS `payments`;
 DROP TABLE IF EXISTS `subscriptions`;
@@ -531,7 +537,7 @@ VALUES
     ('basic_privacy', 'Privacy & Search Indexing Controls', 'Public vs. Unlisted visibility, opt-in email/phone display, and crawler indexing toggle.', 'boolean', 'implemented', 90),
     ('advanced_customisation', 'Advanced Customisation & Premium Themes', 'Expanded colour palettes, typography presets, and premium profile layouts.', 'boolean', 'planned', 100),
     ('max_profile_sections', 'Additional Profile Sections', 'Multiple custom structured sections beyond bio and link cards.', 'limit', 'planned', 110),
-    ('advanced_analytics', 'Advanced Profile Analytics & Visitor Insights', 'Traffic summaries, link click breakdowns, and profile performance reports.', 'boolean', 'planned', 120),
+    ('advanced_analytics', 'Advanced Profile Analytics & Visitor Insights', 'Privacy-conscious profile views, approximate unique visitors, traffic sources, device categories, and link click insights.', 'boolean', 'implemented', 120),
     ('custom_seo', 'Custom SEO Settings', 'Per-profile custom page titles, social share descriptions, and meta overrides.', 'boolean', 'planned', 130),
     ('custom_domain', 'Custom Domain Connection', 'Connect your own custom domain directly to your Toyaab Handle profile.', 'boolean', 'planned', 140),
     ('brand_removal', 'Remove Toyaab Branding', 'Hide the Powered by / Toyaab Handle footer attribution on your public page.', 'boolean', 'planned', 150),
@@ -573,7 +579,7 @@ FROM (
     UNION ALL SELECT 'pro', 'basic_privacy', 1, NULL, 'Included'
     UNION ALL SELECT 'pro', 'advanced_customisation', 1, NULL, 'Planned'
     UNION ALL SELECT 'pro', 'max_profile_sections', 1, 5, 'Planned (up to 5)'
-    UNION ALL SELECT 'pro', 'advanced_analytics', 1, NULL, 'Planned'
+    UNION ALL SELECT 'pro', 'advanced_analytics', 1, NULL, 'Included'
     UNION ALL SELECT 'pro', 'custom_seo', 1, NULL, 'Planned'
     UNION ALL SELECT 'pro', 'custom_domain', 1, NULL, 'Planned'
     UNION ALL SELECT 'pro', 'brand_removal', 1, NULL, 'Planned'
@@ -592,7 +598,7 @@ FROM (
     UNION ALL SELECT 'business', 'basic_privacy', 1, NULL, 'Included'
     UNION ALL SELECT 'business', 'advanced_customisation', 1, NULL, 'Planned'
     UNION ALL SELECT 'business', 'max_profile_sections', 1, 15, 'Planned (up to 15)'
-    UNION ALL SELECT 'business', 'advanced_analytics', 1, NULL, 'Planned'
+    UNION ALL SELECT 'business', 'advanced_analytics', 1, NULL, 'Included'
     UNION ALL SELECT 'business', 'custom_seo', 1, NULL, 'Planned'
     UNION ALL SELECT 'business', 'custom_domain', 1, NULL, 'Planned'
     UNION ALL SELECT 'business', 'brand_removal', 1, NULL, 'Planned'
@@ -603,3 +609,82 @@ FROM (
 ) v
 INNER JOIN `plans` p ON p.slug = v.slug
 INNER JOIN `plan_features` f ON f.feature_key = v.fkey;
+
+-- ---------------------------------------------------------------------
+-- Phase 14.1: privacy-conscious profile visitor analytics
+-- ---------------------------------------------------------------------
+CREATE TABLE `analytics_salts` (
+    `salt_date`  DATE     NOT NULL,
+    `salt`       CHAR(64) NOT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`salt_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `analytics_events` (
+    `id`              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `profile_id`      BIGINT UNSIGNED NOT NULL,
+    `event_type`      ENUM('profile_view','link_click') NOT NULL,
+    `link_id`         BIGINT UNSIGNED NULL DEFAULT NULL,
+    `visitor_hash`    CHAR(64)        NOT NULL COMMENT 'HMAC-SHA256 rotating daily hash; never raw IP or cookie',
+    `traffic_source`  ENUM('direct','search','social','external','other') NOT NULL DEFAULT 'direct',
+    `device_category` ENUM('mobile','tablet','desktop','unknown') NOT NULL DEFAULT 'unknown',
+    `event_date`      DATE            NOT NULL,
+    `occurred_at`     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_ae_profile_date_type` (`profile_id`, `event_date`, `event_type`),
+    KEY `idx_ae_dedup_view` (`profile_id`, `event_type`, `visitor_hash`, `occurred_at`),
+    KEY `idx_ae_dedup_click` (`profile_id`, `event_type`, `link_id`, `visitor_hash`, `occurred_at`),
+    KEY `idx_ae_link_date` (`link_id`, `event_date`),
+    KEY `idx_ae_cleanup` (`event_date`),
+    CONSTRAINT `fk_ae_profile` FOREIGN KEY (`profile_id`) REFERENCES `profiles` (`id`)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_ae_link` FOREIGN KEY (`link_id`) REFERENCES `profile_links` (`id`)
+        ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `analytics_daily_visitors` (
+    `profile_id`   BIGINT UNSIGNED NOT NULL,
+    `event_date`   DATE            NOT NULL,
+    `visitor_hash` CHAR(64)        NOT NULL,
+    PRIMARY KEY (`profile_id`, `event_date`, `visitor_hash`),
+    KEY `idx_adv_cleanup` (`event_date`),
+    CONSTRAINT `fk_adv_profile` FOREIGN KEY (`profile_id`) REFERENCES `profiles` (`id`)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `analytics_daily_stats` (
+    `profile_id`        BIGINT UNSIGNED NOT NULL,
+    `stat_date`         DATE            NOT NULL,
+    `views_count`       INT UNSIGNED    NOT NULL DEFAULT 0,
+    `unique_visitors`   INT UNSIGNED    NOT NULL DEFAULT 0,
+    `link_clicks_count` INT UNSIGNED    NOT NULL DEFAULT 0,
+    PRIMARY KEY (`profile_id`, `stat_date`),
+    KEY `idx_ads_date` (`stat_date`),
+    CONSTRAINT `fk_ads_profile` FOREIGN KEY (`profile_id`) REFERENCES `profiles` (`id`)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `analytics_daily_dimensions` (
+    `profile_id`     BIGINT UNSIGNED NOT NULL,
+    `stat_date`      DATE            NOT NULL,
+    `dimension_type` ENUM('source','device') NOT NULL,
+    `dimension_key`  VARCHAR(32)     NOT NULL,
+    `hits_count`     INT UNSIGNED    NOT NULL DEFAULT 0,
+    PRIMARY KEY (`profile_id`, `stat_date`, `dimension_type`, `dimension_key`),
+    KEY `idx_add_date` (`stat_date`),
+    CONSTRAINT `fk_add_profile` FOREIGN KEY (`profile_id`) REFERENCES `profiles` (`id`)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `analytics_daily_link_stats` (
+    `profile_id`   BIGINT UNSIGNED NOT NULL,
+    `stat_date`    DATE            NOT NULL,
+    `link_id`      BIGINT UNSIGNED NOT NULL,
+    `clicks_count` INT UNSIGNED    NOT NULL DEFAULT 0,
+    PRIMARY KEY (`profile_id`, `stat_date`, `link_id`),
+    KEY `idx_adls_link_date` (`link_id`, `stat_date`),
+    CONSTRAINT `fk_adls_profile` FOREIGN KEY (`profile_id`) REFERENCES `profiles` (`id`)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_adls_link` FOREIGN KEY (`link_id`) REFERENCES `profile_links` (`id`)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

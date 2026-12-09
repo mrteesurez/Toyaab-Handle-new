@@ -230,3 +230,41 @@
         });
     });
 })();
+
+/* Privacy-conscious profile link click counter (Phase 14.1). */
+(function () {
+    "use strict";
+
+    var container = document.querySelector("[data-track-handle]");
+    if (!container) return;
+
+    var handle = container.getAttribute("data-track-handle") || "";
+    if (!handle) return;
+
+    container.addEventListener("click", function (event) {
+        var target = event.target;
+        if (!target || typeof target.closest !== "function") return;
+        var linkEl = target.closest("a[data-track-link]");
+        if (!linkEl) return;
+
+        var linkId = parseInt(linkEl.getAttribute("data-track-link") || "0", 10);
+        if (!linkId || linkId <= 0) return;
+
+        var payload = JSON.stringify({ handle: handle, link_id: linkId });
+        if (navigator.sendBeacon) {
+            try {
+                navigator.sendBeacon("/api/analytics/click", new Blob([payload], { type: "application/json" }));
+                return;
+            } catch (err) { /* fallback to keepalive fetch */ }
+        }
+
+        if (window.fetch) {
+            fetch("/api/analytics/click", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: payload,
+                keepalive: true
+            }).catch(function () { /* never disturb navigation */ });
+        }
+    });
+})();

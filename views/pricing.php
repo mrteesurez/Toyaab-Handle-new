@@ -26,13 +26,14 @@ $planHighlights = [
     ],
     'pro' => [
         ['Everything in Personal (Free)', false, 'Live today'],
+        ['Privacy-first visitor analytics & link clicks', false, 'Live today'],
         ['Up to 200 custom link cards', false, 'Live today'],
         ['100 MB media storage allowance', false, 'Live today'],
         ['Advanced themes & up to 5 profile sections', true, 'Planned'],
-        ['Visitor insights, custom SEO, domain & branding removal', true, 'Planned'],
+        ['Custom SEO, custom domain & branding removal', true, 'Planned'],
     ],
     'business' => [
-        ['Everything in Pro', false, 'Expanded limits'],
+        ['Everything in Pro (incl. visitor analytics)', false, 'Live today'],
         ['Up to 500 custom link cards', false, 'Live today'],
         ['500 MB media storage allowance', false, 'Live today'],
         ['Up to 10 public profiles & team permissions', true, 'Planned'],

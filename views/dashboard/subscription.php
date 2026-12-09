@@ -134,10 +134,19 @@ $catalogPlans   = $catalog['plans'] ?? [];
             <dt>Public profiles</dt>
             <dd>1 created (plan allowance: up to <?= $maxProfiles ?>)</dd>
 
+            <dt>Visitor analytics</dt>
+            <dd>
+                <?php if (th_user_has_feature((int) $user['id'], 'advanced_analytics')): ?>
+                    <strong>Included</strong> &middot; <a href="/dashboard/analytics">Open Visitor Analytics</a>
+                <?php else: ?>
+                    <span class="muted">Pro &amp; Business &middot; <a href="/dashboard/analytics">Preview requirements</a></span>
+                <?php endif; ?>
+            </dd>
+
             <dt>Roadmap entitlements</dt>
             <dd class="muted">
                 <?php if ($planSlug === 'personal'): ?>
-                    Advanced analytics, custom domains, custom SEO, and team tools require Pro or Business when released.
+                    Custom domains, custom SEO, advanced themes, and team tools require Pro or Business when released.
                 <?php else: ?>
                     Your account holds server-side entitlements for upcoming <?= e($planName) ?> capabilities as they release.
                 <?php endif; ?>

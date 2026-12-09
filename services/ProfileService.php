@@ -385,6 +385,7 @@ function profile_public_links(int $profileId): array
         $isSocial = !empty($link['is_social']);
 
         $entry = [
+            'id'       => (int) ($link['id'] ?? 0),
             'platform' => (string) ($link['icon'] ?? ''),
             'label'    => (string) ($link['label'] ?? ''),
             'url'      => $url,

@@ -191,12 +191,12 @@ function subscription_fallback_matrix(): array
         ],
         [
             'feature_key' => 'advanced_analytics', 'name' => 'Advanced Profile Analytics & Visitor Insights',
-            'description' => 'Traffic summaries, link click breakdowns, and profile performance reports.',
-            'feature_type' => 'boolean', 'implementation_status' => 'planned',
+            'description' => 'Privacy-first profile views, link clicks, traffic source categories, and device insights.',
+            'feature_type' => 'boolean', 'implementation_status' => 'implemented',
             'plans' => [
                 'personal' => ['is_enabled' => 0, 'limit_value' => null, 'limit_label' => 'Not included'],
-                'pro'      => ['is_enabled' => 1, 'limit_value' => null, 'limit_label' => 'Planned'],
-                'business' => ['is_enabled' => 1, 'limit_value' => null, 'limit_label' => 'Planned'],
+                'pro'      => ['is_enabled' => 1, 'limit_value' => null, 'limit_label' => 'Included'],
+                'business' => ['is_enabled' => 1, 'limit_value' => null, 'limit_label' => 'Included'],
             ],
         ],
         [

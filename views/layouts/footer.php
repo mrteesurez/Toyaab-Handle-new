@@ -71,5 +71,8 @@ $handleBase   = rtrim((string) th_config('app.handle_url', 'https://handle.toyaa
 <?php if (!empty($pricing_scripts)): ?>
 <script src="<?= e(th_asset('/assets/js/pricing.js')) ?>" defer></script>
 <?php endif; ?>
+<?php if (!empty($analytics_scripts)): ?>
+<script src="<?= e(th_asset('/assets/js/analytics.js')) ?>" defer></script>
+<?php endif; ?>
 </body>
 </html>
