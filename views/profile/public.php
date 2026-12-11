@@ -5,8 +5,13 @@
  * Identity only - no posts, comments, likes or follower counts by design.
  */
 ?>
-<?php /* Phase 6.2: preset keys only, mapped to predefined classes server-side. */ ?>
+<?php /* Phase 6.2 & Phase 14.2: whitelisted classes + #RRGGBB-validated CSS custom properties. */ ?>
+<?php
+$sections    = $sections ?? [];
+$styleInline = trim((string) ($view['style_inline'] ?? ''));
+?>
 <section class="identity <?= e($view['style_class'] ?? 'theme-default') ?>"
+         <?= $styleInline !== '' ? 'style="' . e($styleInline) . '"' : '' ?>
          aria-label="Profile of <?= e($view['display_name']) ?>"
          data-track-handle="<?= e(strtolower((string) $view['handle'])) ?>">
 
@@ -112,6 +117,65 @@
                     <span class="identity-link-label"><?= e($link['label']) ?></span>
                     <span class="identity-link-host"><?= e($link['host']) ?></span>
                 </a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($sections !== []): ?>
+        <div class="identity-sections" aria-label="Additional profile sections">
+            <?php foreach ($sections as $sec): ?>
+                <?php
+                $secType  = (string) ($sec['type'] ?? 'about_me');
+                $secItems = is_array($sec['items'] ?? null) ? $sec['items'] : [];
+                $isSkills = $secType === 'skills';
+                ?>
+                <article class="identity-section identity-section-<?= e($secType) ?>">
+                    <header class="identity-section-head">
+                        <p class="identity-section-kicker"><?= e((string) ($sec['type_label'] ?? 'Section')) ?></p>
+                        <h2 class="identity-section-title"><?= e((string) $sec['title']) ?></h2>
+                        <?php if (!empty($sec['subtitle'])): ?>
+                            <p class="identity-section-sub"><?= e((string) $sec['subtitle']) ?></p>
+                        <?php endif; ?>
+                    </header>
+
+                    <?php if (!empty($sec['body'])): ?>
+                        <p class="identity-section-body"><?= nl2br(e((string) $sec['body'])) ?></p>
+                    <?php endif; ?>
+
+                    <?php if ($secItems !== []): ?>
+                        <?php if ($isSkills): ?>
+                            <ul class="identity-section-chips">
+                                <?php foreach ($secItems as $item): ?>
+                                    <li class="identity-skill-chip">
+                                        <span><?= e((string) $item['label']) ?></span>
+                                        <?php if (!empty($item['meta'])): ?>
+                                            <span class="identity-skill-meta"><?= e((string) $item['meta']) ?></span>
+                                        <?php endif; ?>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php else: ?>
+                            <ul class="identity-section-items">
+                                <?php foreach ($secItems as $item): ?>
+                                    <li class="identity-section-item">
+                                        <div class="identity-section-item-main">
+                                            <span class="identity-section-item-label"><?= e((string) $item['label']) ?></span>
+                                            <?php if (!empty($item['meta'])): ?>
+                                                <span class="identity-section-item-meta"><?= e((string) $item['meta']) ?></span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <?php if (!empty($item['url'])): ?>
+                                            <a class="identity-section-item-link"
+                                               href="<?= e((string) $item['url']) ?>"
+                                               rel="noopener nofollow"
+                                               target="_blank"><?= e(profile_link_host((string) $item['url'])) ?> &#8599;</a>
+                                        <?php endif; ?>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </article>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>

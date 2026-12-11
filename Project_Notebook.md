@@ -840,5 +840,31 @@ hashed credential import/rotation/revocation, shared quotas and redacted logs.
   - Updated `.aistudio/preview-server.mjs` with live `advanced_analytics` pricing matrix state, `/dashboard/analytics` (`?plan=personal` upgrade gate and zero-metric UI preview), and silent `204` `POST /api/analytics/click`.
   - Sandbox environment note: `php`, `mysql`, and `.git` remote credentials are unavailable in this container; execute `php -l` and `APP_ENV=test DB_NAME=toyaab_handle_test php tests/analytics.test.php` in a PHP 8.1+ / MySQL environment after running `database/migrations/010_profile_analytics.sql`.
 
+---
+
+## Phase 14.2 — Advanced Profile Customisation & Profile Sections (2026-12-11)
+
+- **Entitlements Unlocked (`advanced_customisation`, `max_profile_sections`):**
+  - Updated `database/migrations/011_advanced_customisation_sections.sql`, `database/schema.sql`, `public/downloads/toyaab_handle.sql`, `services/SubscriptionService.php`, `controllers/SubscriptionController.php`, `views/pricing.php`, and `views/dashboard/subscription.php` to mark `advanced_customisation` (`Included` for Pro & Business) and `max_profile_sections` (`Standard layout` for Personal, `Up to 5 sections` for Pro, `Up to 15 sections` for Business) as `implemented`.
+  - Remaining Phase 13 roadmap items (`custom_seo`, `custom_domain`, `brand_removal`, `team_profiles`, `centralised_management`, `lead_capture_forms`, `business_branding`, `max_profiles` multi-profile) stay honestly labeled `Planned`.
+  - **Downgrade Preservation:** When an account transitions back to Personal, stored rows in `profile_customisations` and `profile_sections` remain preserved in MySQL non-destructively while `customisation_resolve_for_profile()` and `customisation_public_sections()` automatically enforce Personal display bounds on public `/@username` pages until a paid plan is restored.
+- **Database Schema (`database/migrations/011_advanced_customisation_sections.sql`):**
+  - Widened `profiles.theme` to `VARCHAR(40)`.
+  - Added `profile_customisations` (`profile_id` PK/FK `ON DELETE CASCADE`, `font_family`, `title_size`, `content_spacing`, `profile_width`, `avatar_presentation`, and nullable `CHAR(7)` columns `bg_color`, `accent_color`, `text_color`, `button_color`, `card_bg_color`, `border_color`).
+  - Added `profile_sections` (`id`, `profile_id` FK `ON DELETE CASCADE`, `section_type`, `title`, `subtitle`, `body`, `items_json`, `position`, `is_visible`). Missing-table (`42S02`) guards preserve uninterrupted rendering before migration `011` is applied.
+- **Domain & Security (`services/CustomisationService.php`, `models/Profile.php`, `services/ProfileService.php`, `controllers/DashboardController.php`):**
+  - **Preserved Free Experience:** All 5 built-in Personal themes (`default`, `clean`, `professional`, `creator`, `dark`) and all 5 basic preset groups remain free and untouched for Personal accounts.
+  - **8 Premium Themes (`public/assets/css/profile-themes.css`):** Added `minimal`, `executive`, `modern_gradient`, `elegant`, `portfolio`, `creator_pro`, `professional_dark`, and `business_modern`, plus 6 native zero-latency font pairings, 3 title scales (`sm`/`md`/`lg`), 3 spacing modes (`compact`/`comfortable`/`spacious`), 3 container widths (`narrow`/`standard`/`wide`), right alignment option, and 3 avatar presentations (`standard`/`ring`/`elevated`). Loaded only on public profiles and `/dashboard/profile/customise`.
+  - **Strict Colour & XSS Hardening:** `customisation_normalize_hex()` enforces exact `/^#[0-9A-Fa-f]{6}$/` validation server-side (or explicit `null` default). CSS variables and auto-computed WCAG contrast ink (`--p-accent-ink`, `--p-btn-ink`) are emitted solely from regex-verified hex tokens; zero raw CSS/HTML/JS ever enters templates.
+  - **Structured Profile Sections:** Supports 11 safe types (`about_me`, `biography`, `services`, `skills`, `portfolio`, `featured_links`, `achievements`, `education`, `experience`, `projects`, `contact_info`) with add, edit, delete, show/hide, and up/down reordering. Structured `Label | Detail | https://url` lines validate URLs strictly via `profile_normalize_url()` (`http://`/`https://` only) and escape every field via `e()`.
+- **Customisation Studio UI & Live Preview (`views/dashboard/customise.php`, `public/assets/css/customise.css`, `public/assets/js/customise.js`, `public/index.php`):**
+  - Added dedicated route `/dashboard/profile/customise` (with `/dashboard/customize` preserved seamlessly as an alias), `/dashboard/profile/customise/reset`, and `/dashboard/profile/customise/sections/*`.
+  - Features visual theme swatch cards, locked live preview mode for Personal users, colour picker + hex sync with reset-to-theme-default checkboxes, Desktop/Mobile live preview toggle, and full zero-JS fallback via plain POST forms.
+- **Tests & Preview Server (`tests/customisation.test.php`, `.aistudio/preview-server.mjs`):**
+  - Added pure unit tests and transactional MySQL `_test` assertions covering free vs premium theme gating, `#RRGGBB` / XSS rejection, reset behavior, Personal/Pro(5)/Business(15) section caps, downgrade preservation, and cross-user IDOR protections.
+  - Synced `.aistudio/preview-server.mjs` with `/dashboard/profile/customise`, `/dashboard/customize`, updated `/pricing` matrix/cards, and sample profile sections on `/@toheeb`.
+  - Sandbox environment note: `php`, `mysql`, and `.git` remote credentials remain unavailable in this container; execute `php -l` across PHP files and run `APP_ENV=test DB_NAME=toyaab_handle_test php tests/customisation.test.php` in a PHP 8.1+ / MySQL environment after applying migration `011`.
+
+
 
 

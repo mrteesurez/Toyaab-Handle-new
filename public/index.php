@@ -107,9 +107,17 @@ th_post('/dashboard/links/delete', 'dashboard_link_delete');
 th_post('/dashboard/links/toggle', 'dashboard_link_toggle');
 th_post('/dashboard/links/move', 'dashboard_link_move');
 
-// Profile customization (Phase 6.2).
+// Profile customisation & sections (Phase 6.2 + Phase 14.2).
 th_get('/dashboard/customize', 'dashboard_customize');
 th_post('/dashboard/customize', 'dashboard_customize_update');
+th_get('/dashboard/profile/customise', 'dashboard_customise');
+th_post('/dashboard/profile/customise', 'dashboard_customise_save');
+th_post('/dashboard/profile/customise/reset', 'dashboard_customise_reset');
+th_post('/dashboard/profile/customise/sections/add', 'dashboard_section_add');
+th_post('/dashboard/profile/customise/sections/update', 'dashboard_section_update');
+th_post('/dashboard/profile/customise/sections/delete', 'dashboard_section_delete');
+th_post('/dashboard/profile/customise/sections/toggle', 'dashboard_section_toggle');
+th_post('/dashboard/profile/customise/sections/move', 'dashboard_section_move');
 
 // Analytics (Phase 14.1).
 th_get('/dashboard/analytics', 'analytics_dashboard');

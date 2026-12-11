@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 require_once TH_ROOT . '/models/Profile.php';
 require_once TH_ROOT . '/includes/upload.php';
+require_once TH_ROOT . '/services/CustomisationService.php';
 
 /**
  * Supported social platforms.
@@ -427,6 +428,7 @@ function profile_public_view(array $record): array
 
     $handle       = (string) ($record['username_display'] ?? $record['username']);
     $canonicalRaw = strtolower((string) ($record['username'] ?? $handle));
+    $resolved     = customisation_resolve_for_profile($record);
 
     return [
         'handle'        => $handle,
@@ -448,9 +450,11 @@ function profile_public_view(array $record): array
         'unlisted'      => ($record['visibility'] ?? 'public') === 'unlisted',
         'indexable'     => ($record['visibility'] ?? 'public') === 'public' && !empty($record['is_indexable']),
         'updated_at'    => $record['profile_updated_at'] ?? $record['updated_at'] ?? null,
-        // Phase 6.2: preset keys turned into predefined CSS classes.
-        'appearance'    => profile_appearance($record),
-        'style_class'   => profile_appearance_classes($record),
+        // Phase 6.2 & Phase 14.2: whitelisted classes + strictly #RRGGBB-validated variables.
+        'appearance'    => $resolved['appearance'],
+        'customisation' => $resolved['customisation'],
+        'style_class'   => $resolved['style_class'],
+        'style_inline'  => $resolved['style_inline'],
     ];
 }
 

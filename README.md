@@ -141,6 +141,7 @@ Open <http://localhost:8000>. Useful routes:
 - `/dashboard` authenticated area (redirects to `/login` when signed out)
 - `/claim` claim your unique handle (authenticated)
 - `/dashboard/profile`, `/dashboard/handle`, `/dashboard/account` dashboard sections
+- `/dashboard/profile/customise` (and `/dashboard/customize`) profile customisation studio: 5 free core themes, 8 Pro/Business premium themes, validated hex colours, typography & layout controls, and structured profile sections
 - `/dashboard/analytics` privacy-first profile visitor analytics & link click insights (`Pro` & `Business`; upgrade notice for `Personal`)
 - `/api/analytics/click` lightweight same-origin `POST` beacon recording public profile link clicks by `link_id`
 - `/dashboard/subscription` subscription status, usage allowances, plan options, payment history, and billing activity
@@ -168,11 +169,11 @@ Phase 2 requires MySQL. The fastest path on cPanel:
 
 Working locally you can instead run `database/schema.sql` followed by the files
 in `database/migrations/` only if upgrading an older installation. A fresh
-`schema.sql` or `toyaab_handle.sql` import already includes migrations 001–010:
+`schema.sql` or `toyaab_handle.sql` import already includes migrations 001–011:
 do not run them again on a fresh import. Existing installations apply only
 the migrations missing from their current version, in numeric order.
-**Phase 8.2 adds migration 006; Phase 9.1 adds migration 007; Phase 11.1 adds migration 008; Phase 13 adds migration 009; Phase 14.1 adds migration 010.**
-Fresh schema imports now include 001–010; existing Phase 13 sites apply only `010_profile_analytics.sql`.
+**Phase 8.2 adds migration 006; Phase 9.1 adds migration 007; Phase 11.1 adds migration 008; Phase 13 adds migration 009; Phase 14.1 adds migration 010; Phase 14.2 adds migration 011.**
+Fresh schema imports now include 001–011; existing Phase 14.1 sites apply only `011_advanced_customisation_sections.sql`.
 Never reimport the fresh schema over
 an existing production database: it contains destructive DROP statements.
 
@@ -182,6 +183,8 @@ an existing production database: it contains destructive DROP statements.
 | --- | --- |
 | `users` | account, unique email, unique lowercase handle (nullable until claimed, with `username_claimed_at`), password hash, status, role (`user`/`moderator`/`admin`), suspension metadata |
 | `profiles` | display name, bio, avatar, location, professional info, moderation status (`approved`/`flagged`/`hidden`/`removed`) and notes (1:1 with user) |
+| `profile_customisations` | Pro/Business typography, title sizing, spacing, container width, avatar presentation, and optional `#RRGGBB` hex colour overrides (1:1 with profile) |
+| `profile_sections` | ordered structured custom profile sections (`about_me`, `services`, `skills`, `portfolio`, `experience`, `education`, etc.; up to 5 on Pro, 15 on Business) |
 | `profile_links` | ordered custom/social links per profile |
 | `user_badges` | verification and other badges |
 | `plans` | subscription tier catalog (`personal`, `pro`, `business`) and USD monthly/annual pricing |

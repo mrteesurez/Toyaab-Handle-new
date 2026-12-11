@@ -59,6 +59,12 @@ $hasHandle = $thUser !== null && !empty($thUser['username']);
 <?php if (!empty($analytics_styles)): ?>
     <link rel="stylesheet" href="<?= e(th_asset('/assets/css/analytics.css')) ?>">
 <?php endif; ?>
+<?php if (!empty($profile_theme_styles)): ?>
+    <link rel="stylesheet" href="<?= e(th_asset('/assets/css/profile-themes.css')) ?>">
+<?php endif; ?>
+<?php if (!empty($customise_styles)): ?>
+    <link rel="stylesheet" href="<?= e(th_asset('/assets/css/customise.css')) ?>">
+<?php endif; ?>
 </head>
 <body<?= $isHome ? ' class="page-home"' : '' ?>>
 <a class="skip-link" href="#main-content">Skip to content</a>

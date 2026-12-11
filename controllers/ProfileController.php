@@ -37,9 +37,10 @@ function profile_show(string $username): void
         return;
     }
 
-    $view  = profile_public_view($record);
-    $links = profile_public_links((int) $record['id']);
-    $seo   = profile_seo_metadata($view, $links);
+    $view     = profile_public_view($record);
+    $links    = profile_public_links((int) $record['id']);
+    $sections = customisation_public_sections((int) $record['id'], (int) ($record['user_id'] ?? 0));
+    $seo      = profile_seo_metadata($view, $links);
 
     if ($view['unlisted'] && !headers_sent()) {
         header('X-Robots-Tag: noindex, nofollow');
@@ -53,8 +54,10 @@ function profile_show(string $username): void
             $view['canonical_url'],
             (string) ($view['updated_at'] ?? ''),
             $view['style_class'] ?? '',
+            $view['style_inline'] ?? '',
             (string) count($links['social']),
             (string) count($links['custom']),
+            (string) count($sections),
         ])), 0, 24) . '"';
 
         if (th_public_cache_headers(300, $etag, $lastMod !== false ? $lastMod : null)) {
@@ -69,18 +72,20 @@ function profile_show(string $username): void
     }
 
     th_view('profile/public', [
-        'title'            => $seo['title'],
-        'description'      => $seo['description'],
-        'canonical'        => $seo['canonical'],
-        'robots'           => $seo['robots'],
-        'og_type'          => $seo['og_type'],
-        'profile_username' => $seo['profile_username'],
-        'og_image'         => $seo['og_image'],
-        'og_image_alt'     => $seo['og_image_alt'],
-        'twitter_card'     => $seo['twitter_card'],
-        'json_ld'          => $seo['json_ld'],
-        'view'             => $view,
-        'social'           => $links['social'],
-        'custom'           => $links['custom'],
+        'title'                => $seo['title'],
+        'description'          => $seo['description'],
+        'canonical'            => $seo['canonical'],
+        'robots'               => $seo['robots'],
+        'og_type'              => $seo['og_type'],
+        'profile_username'     => $seo['profile_username'],
+        'og_image'             => $seo['og_image'],
+        'og_image_alt'         => $seo['og_image_alt'],
+        'twitter_card'         => $seo['twitter_card'],
+        'json_ld'              => $seo['json_ld'],
+        'profile_theme_styles' => true,
+        'view'                 => $view,
+        'social'               => $links['social'],
+        'custom'               => $links['custom'],
+        'sections'             => $sections,
     ]);
 }

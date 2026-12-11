@@ -38,7 +38,7 @@ $handleBase   = rtrim((string) th_config('app.handle_url', 'https://handle.toyaa
                         <li><a href="/dashboard">Dashboard</a></li>
                         <li><a href="/dashboard/profile">Edit Profile</a></li>
                         <li><a href="/dashboard/links">Manage Links</a></li>
-                        <li><a href="/dashboard/customize">Customize Look</a></li>
+                        <li><a href="/dashboard/profile/customise">Customise Look</a></li>
                     <?php else: ?>
                         <li><a href="/register">Create Your Handle</a></li>
                         <li><a href="/login">Sign In</a></li>
@@ -73,6 +73,9 @@ $handleBase   = rtrim((string) th_config('app.handle_url', 'https://handle.toyaa
 <?php endif; ?>
 <?php if (!empty($analytics_scripts)): ?>
 <script src="<?= e(th_asset('/assets/js/analytics.js')) ?>" defer></script>
+<?php endif; ?>
+<?php if (!empty($customise_scripts)): ?>
+<script src="<?= e(th_asset('/assets/js/customise.js')) ?>" defer></script>
 <?php endif; ?>
 </body>
 </html>

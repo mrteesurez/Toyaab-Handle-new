@@ -171,22 +171,22 @@ function subscription_fallback_matrix(): array
         ],
         [
             'feature_key' => 'advanced_customisation', 'name' => 'Advanced Customisation & Premium Themes',
-            'description' => 'Expanded colour palettes, typography presets, and premium profile layouts.',
-            'feature_type' => 'boolean', 'implementation_status' => 'planned',
+            'description' => 'Eight premium profile themes, validated custom hex colours, typography presets, spacing, width controls, and live previews.',
+            'feature_type' => 'boolean', 'implementation_status' => 'implemented',
             'plans' => [
                 'personal' => ['is_enabled' => 0, 'limit_value' => null, 'limit_label' => 'Not included'],
-                'pro'      => ['is_enabled' => 1, 'limit_value' => null, 'limit_label' => 'Planned'],
-                'business' => ['is_enabled' => 1, 'limit_value' => null, 'limit_label' => 'Planned'],
+                'pro'      => ['is_enabled' => 1, 'limit_value' => null, 'limit_label' => 'Included'],
+                'business' => ['is_enabled' => 1, 'limit_value' => null, 'limit_label' => 'Included'],
             ],
         ],
         [
             'feature_key' => 'max_profile_sections', 'name' => 'Additional Profile Sections',
-            'description' => 'Multiple custom structured sections beyond bio and link cards.',
-            'feature_type' => 'limit', 'implementation_status' => 'planned',
+            'description' => 'Add, reorder, show/hide, and customise structured sections such as Services, Skills, Portfolio, Experience, Education, and Featured Links.',
+            'feature_type' => 'limit', 'implementation_status' => 'implemented',
             'plans' => [
                 'personal' => ['is_enabled' => 1, 'limit_value' => 1, 'limit_label' => 'Standard layout'],
-                'pro'      => ['is_enabled' => 1, 'limit_value' => 5, 'limit_label' => 'Planned (up to 5)'],
-                'business' => ['is_enabled' => 1, 'limit_value' => 15, 'limit_label' => 'Planned (up to 15)'],
+                'pro'      => ['is_enabled' => 1, 'limit_value' => 5, 'limit_label' => 'Up to 5 sections'],
+                'business' => ['is_enabled' => 1, 'limit_value' => 15, 'limit_label' => 'Up to 15 sections'],
             ],
         ],
         [

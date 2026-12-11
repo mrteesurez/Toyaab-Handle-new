@@ -143,10 +143,19 @@ $catalogPlans   = $catalog['plans'] ?? [];
                 <?php endif; ?>
             </dd>
 
+            <dt>Themes &amp; custom sections</dt>
+            <dd>
+                <?php if (th_user_has_feature((int) $user['id'], 'advanced_customisation')): ?>
+                    <strong>Included</strong> (up to <?= (int) th_user_feature_limit((int) $user['id'], 'max_profile_sections', 5) ?> sections) &middot; <a href="/dashboard/profile/customise">Open Customisation Studio</a>
+                <?php else: ?>
+                    <span class="muted">5 built-in themes included &middot; <a href="/dashboard/profile/customise">Customise</a> (Pro/Business unlocks 8 premium themes, custom colours &amp; extra sections)</span>
+                <?php endif; ?>
+            </dd>
+
             <dt>Roadmap entitlements</dt>
             <dd class="muted">
                 <?php if ($planSlug === 'personal'): ?>
-                    Custom domains, custom SEO, advanced themes, and team tools require Pro or Business when released.
+                    Custom domains, custom SEO overrides, brand removal, and team tools require Pro or Business when released.
                 <?php else: ?>
                     Your account holds server-side entitlements for upcoming <?= e($planName) ?> capabilities as they release.
                 <?php endif; ?>

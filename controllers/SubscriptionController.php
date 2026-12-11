@@ -32,7 +32,7 @@ function subscription_pricing_faqs(): array
         ],
         [
             'q' => 'Which Pro and Business features are live today versus planned?',
-            'a' => 'Privacy-first visitor analytics and link click insights, expanded link limits (200 on Pro, 500 on Business), and expanded media storage allowances (100 MB on Pro, 500 MB on Business) are live and enforced right now. Capabilities labeled "Planned" in the comparison table — including custom domains, custom per-profile SEO overrides, brand removal, advanced custom themes, multi-profile management, team permissions, and lead capture forms — remain mapped to the subscription engine and clearly disclosed as upcoming releases.',
+            'a' => 'Privacy-first visitor analytics and link click insights, 8 premium profile themes, custom hex colour overrides, typography and layout controls, structured profile sections (up to 5 on Pro, up to 15 on Business), expanded link limits (200 on Pro, 500 on Business), and expanded media storage allowances (100 MB on Pro, 500 MB on Business) are live and enforced right now. Capabilities labeled "Planned" in the comparison table — including custom domains, custom per-profile SEO overrides, brand removal, multi-profile management, team permissions, and lead capture forms — remain mapped to the subscription engine and clearly disclosed as upcoming releases.',
         ],
         [
             'q' => 'How are subscription payments processed?',

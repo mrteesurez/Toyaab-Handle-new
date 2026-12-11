@@ -95,6 +95,7 @@
         <h2>Quick actions</h2>
         <div class="dash-actions">
             <a class="btn" href="/dashboard/profile">Edit profile</a>
+            <a class="btn" href="/dashboard/profile/customise">Customise profile</a>
             <a class="btn" href="/dashboard/analytics">Visitor analytics</a>
             <a class="btn" href="/dashboard/account">Account settings</a>
         </div>

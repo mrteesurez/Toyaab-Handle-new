@@ -1,5 +1,5 @@
 -- =====================================================================
---  Toyaab Handle - full database schema (Phase 14.1)
+--  Toyaab Handle - full database schema (Phase 14.2)
 --  MySQL 5.7+ / MariaDB 10.3+  |  InnoDB  |  utf8mb4_unicode_ci
 --
 --  Import in cPanel:  phpMyAdmin > select database > Import > this file.
@@ -17,6 +17,8 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `profile_sections`;
+DROP TABLE IF EXISTS `profile_customisations`;
 DROP TABLE IF EXISTS `analytics_daily_link_stats`;
 DROP TABLE IF EXISTS `analytics_daily_dimensions`;
 DROP TABLE IF EXISTS `analytics_daily_stats`;
@@ -101,7 +103,7 @@ CREATE TABLE `profiles` (
     `avatar_thumb_path` VARCHAR(255) NULL DEFAULT NULL COMMENT 'optimised copy',
     `cover_path`     VARCHAR(255)    NULL DEFAULT NULL,
     `cover_thumb_path`  VARCHAR(255) NULL DEFAULT NULL,
-    `theme`          VARCHAR(30)     NOT NULL DEFAULT 'default' COMMENT 'preset key: default, clean, professional, creator, dark',
+    `theme`          VARCHAR(40)     NOT NULL DEFAULT 'default' COMMENT 'preset key: 5 free + 8 premium themes',
     `background_style` VARCHAR(30)   NOT NULL DEFAULT 'plain'   COMMENT 'preset key: plain, soft, gradient, dots',
     `button_style`   VARCHAR(30)     NOT NULL DEFAULT 'rounded' COMMENT 'preset key: rounded, pill, square, outline',
     `text_align`     VARCHAR(10)     NOT NULL DEFAULT 'left'    COMMENT 'preset key: left, center',
@@ -535,8 +537,8 @@ VALUES
     ('social_links', 'Website & 8 Social Platforms', 'Connect your primary website plus Facebook, X, Instagram, LinkedIn, GitHub, YouTube, TikTok, and WhatsApp.', 'boolean', 'implemented', 70),
     ('basic_customisation', 'Built-in Themes & Presets', 'Five core themes, backgrounds, button styles, alignments, and avatar frames.', 'boolean', 'implemented', 80),
     ('basic_privacy', 'Privacy & Search Indexing Controls', 'Public vs. Unlisted visibility, opt-in email/phone display, and crawler indexing toggle.', 'boolean', 'implemented', 90),
-    ('advanced_customisation', 'Advanced Customisation & Premium Themes', 'Expanded colour palettes, typography presets, and premium profile layouts.', 'boolean', 'planned', 100),
-    ('max_profile_sections', 'Additional Profile Sections', 'Multiple custom structured sections beyond bio and link cards.', 'limit', 'planned', 110),
+    ('advanced_customisation', 'Advanced Customisation & Premium Themes', 'Eight premium profile themes, validated custom hex colours, typography presets, spacing, width controls, and live previews.', 'boolean', 'implemented', 100),
+    ('max_profile_sections', 'Additional Profile Sections', 'Add, reorder, show/hide, and customise structured sections such as Services, Skills, Portfolio, Experience, Education, and Featured Links.', 'limit', 'implemented', 110),
     ('advanced_analytics', 'Advanced Profile Analytics & Visitor Insights', 'Privacy-conscious profile views, approximate unique visitors, traffic sources, device categories, and link click insights.', 'boolean', 'implemented', 120),
     ('custom_seo', 'Custom SEO Settings', 'Per-profile custom page titles, social share descriptions, and meta overrides.', 'boolean', 'planned', 130),
     ('custom_domain', 'Custom Domain Connection', 'Connect your own custom domain directly to your Toyaab Handle profile.', 'boolean', 'planned', 140),
@@ -577,8 +579,8 @@ FROM (
     UNION ALL SELECT 'pro', 'social_links', 1, NULL, 'Included'
     UNION ALL SELECT 'pro', 'basic_customisation', 1, NULL, 'Included'
     UNION ALL SELECT 'pro', 'basic_privacy', 1, NULL, 'Included'
-    UNION ALL SELECT 'pro', 'advanced_customisation', 1, NULL, 'Planned'
-    UNION ALL SELECT 'pro', 'max_profile_sections', 1, 5, 'Planned (up to 5)'
+    UNION ALL SELECT 'pro', 'advanced_customisation', 1, NULL, 'Included'
+    UNION ALL SELECT 'pro', 'max_profile_sections', 1, 5, 'Up to 5 sections'
     UNION ALL SELECT 'pro', 'advanced_analytics', 1, NULL, 'Included'
     UNION ALL SELECT 'pro', 'custom_seo', 1, NULL, 'Planned'
     UNION ALL SELECT 'pro', 'custom_domain', 1, NULL, 'Planned'
@@ -596,8 +598,8 @@ FROM (
     UNION ALL SELECT 'business', 'social_links', 1, NULL, 'Included'
     UNION ALL SELECT 'business', 'basic_customisation', 1, NULL, 'Included'
     UNION ALL SELECT 'business', 'basic_privacy', 1, NULL, 'Included'
-    UNION ALL SELECT 'business', 'advanced_customisation', 1, NULL, 'Planned'
-    UNION ALL SELECT 'business', 'max_profile_sections', 1, 15, 'Planned (up to 15)'
+    UNION ALL SELECT 'business', 'advanced_customisation', 1, NULL, 'Included'
+    UNION ALL SELECT 'business', 'max_profile_sections', 1, 15, 'Up to 15 sections'
     UNION ALL SELECT 'business', 'advanced_analytics', 1, NULL, 'Included'
     UNION ALL SELECT 'business', 'custom_seo', 1, NULL, 'Planned'
     UNION ALL SELECT 'business', 'custom_domain', 1, NULL, 'Planned'
@@ -688,3 +690,46 @@ CREATE TABLE `analytics_daily_link_stats` (
     CONSTRAINT `fk_adls_link` FOREIGN KEY (`link_id`) REFERENCES `profile_links` (`id`)
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- Phase 14.2: advanced profile customisation & structured profile sections
+-- ---------------------------------------------------------------------
+CREATE TABLE `profile_customisations` (
+    `profile_id`          BIGINT UNSIGNED NOT NULL,
+    `font_family`         VARCHAR(40)     NOT NULL DEFAULT 'system_sans',
+    `title_size`          VARCHAR(20)     NOT NULL DEFAULT 'md',
+    `content_spacing`     VARCHAR(20)     NOT NULL DEFAULT 'comfortable',
+    `profile_width`       VARCHAR(20)     NOT NULL DEFAULT 'standard',
+    `avatar_presentation` VARCHAR(20)     NOT NULL DEFAULT 'standard',
+    `bg_color`            CHAR(7)         NULL DEFAULT NULL,
+    `accent_color`        CHAR(7)         NULL DEFAULT NULL,
+    `text_color`          CHAR(7)         NULL DEFAULT NULL,
+    `button_color`        CHAR(7)         NULL DEFAULT NULL,
+    `card_bg_color`       CHAR(7)         NULL DEFAULT NULL,
+    `border_color`        CHAR(7)         NULL DEFAULT NULL,
+    `created_at`          DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`          DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`profile_id`),
+    CONSTRAINT `fk_pc_profile` FOREIGN KEY (`profile_id`) REFERENCES `profiles` (`id`)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `profile_sections` (
+    `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `profile_id`   BIGINT UNSIGNED NOT NULL,
+    `section_type` VARCHAR(40)     NOT NULL,
+    `title`        VARCHAR(120)    NOT NULL,
+    `subtitle`     VARCHAR(160)    NULL DEFAULT NULL,
+    `body`         TEXT            NULL DEFAULT NULL,
+    `items_json`   TEXT            NULL DEFAULT NULL,
+    `position`     SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    `is_visible`   TINYINT(1)      NOT NULL DEFAULT 1,
+    `created_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_profile_sections_order` (`profile_id`, `position`, `id`),
+    KEY `idx_profile_sections_visible` (`profile_id`, `is_visible`, `position`, `id`),
+    CONSTRAINT `fk_ps_profile` FOREIGN KEY (`profile_id`) REFERENCES `profiles` (`id`)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
